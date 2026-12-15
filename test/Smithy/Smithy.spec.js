@@ -765,6 +765,54 @@ feature("raw serves a file as plain text or a download, never as a page: its typ
         sessionCache === "no-store"
     }
 })
+feature("raw serves a video inline with its own type and a CSP that lets it play, and answers one byte range", {
+    when() {
+        const smithy = ec.resource.script("component://mr-pass/screen/Smithy/Smithy.js")
+        const type = mimeType => {
+            const t = smithy.rawType(mimeType)
+            return t.contentType + (t.inline ? " inline" : " attachment") + (t.video ? " video" : "")
+        }
+        const range = header => JSON.stringify(smithy.rawRange(header, 100))
+        return {
+            types: [
+                "video/mp4",
+                "Video/WebM; codecs=vp9",
+                "video/quicktime",
+                "video/x-msvideo",
+                "text/plain; charset=utf-8",
+                "image/png",
+                "image/svg+xml",
+                "text/html",
+                ""
+            ].map(type),
+            ranges: ["bytes=0-", "bytes=10-19", "bytes=90-200", "bytes=-5", "bytes=-500", "bytes=100-", "bytes=-0",
+                "bytes=5-2", "bytes=0-1,5-6", "items=0-1", "bytes=-", "", null].map(range),
+            empty: JSON.stringify(smithy.rawRange("bytes=-5", 0))
+        }
+    },
+    then({types, ranges, empty}) {
+        types[0] === "video/mp4 inline video"
+        types[1] === "video/webm inline video"
+        types[2] === "video/quicktime inline video"
+        // any other video, an SVG or a page is a download, never shown
+        types[3] === "application/octet-stream attachment"
+        types[4] === "text/plain; charset=utf-8 inline"
+        types[5] === "image/png inline"
+        types[6] === "application/octet-stream attachment"
+        types[7] === "application/octet-stream attachment"
+        types[8] === "application/octet-stream attachment"
+        ranges[0] === '{"start":0,"end":99}'
+        ranges[1] === '{"start":10,"end":19}'
+        ranges[2] === '{"start":90,"end":99}'
+        ranges[3] === '{"start":95,"end":99}'
+        ranges[4] === '{"start":0,"end":99}'
+        ranges[5] === '"unsatisfiable"'
+        ranges[6] === '"unsatisfiable"'
+        // a reversed, multiple, other-unit or empty range is the whole file
+        ranges.slice(7).every(r => r === "null")
+        empty === '"unsatisfiable"'
+    }
+})
 feature("the redirect answers 301 to a path on this site, is never cached, and refuses another host's; an old path's target is checked again", {
     when() {
         const f = fixtures()

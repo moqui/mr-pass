@@ -885,27 +885,75 @@ function disposition(inline, filename) {
     const encoded = encodeURIComponent(name).replace(/['()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase())
     return (inline ? "inline" : "attachment") + '; filename="' + ascii + "\"; filename*=UTF-8''" + encoded
 }
-/* Raw (design §7): the file downloadBlob answers ({file: {filename, mimeType}, text or bytes}) as text/plain, a still image
- * or an octet stream, never as a page of the site: nosniff, a sandboxing CSP, and an attachment for anything but plain text
- * and those images. */
+/* The video types raw serves inline, each with its own type. */
+const RAW_VIDEO = new Set(["video/mp4", "video/webm", "video/quicktime"])
+/* The CSP of a raw file: no script, style, frame or fetch, and a sandbox. A video also may load its own URL as media
+ * (media-src 'self'), and its sandbox keeps its origin (allow-same-origin, with no allow-scripts): Chromium's player
+ * loads the video again from the document, and from a sandbox's opaque origin that load is refused. */
+const RAW_CSP = "default-src 'none'; sandbox"
+const RAW_VIDEO_CSP = "default-src 'none'; media-src 'self'; sandbox allow-same-origin"
+/* How raw serves a file of a declared type: {contentType, inline, video}. Plain text, a still image and a video of
+ * RAW_VIDEO are inline with their own type; anything else is an application/octet-stream attachment. */
+function rawType(mimeType) {
+    const declared = String(mimeType || "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase()
+    if (declared === "text/plain") return {contentType: "text/plain; charset=utf-8", inline: true, video: false}
+    if (/^image\/(?:png|jpeg|gif|webp)$/.test(declared)) return {contentType: declared, inline: true, video: false}
+    if (RAW_VIDEO.has(declared)) return {contentType: declared, inline: true, video: true}
+    return {contentType: "application/octet-stream", inline: false, video: false}
+}
+/* One byte range of a Range header over total bytes (RFC 9110 §14): {start, end} (end included), "unsatisfiable", or
+ * null for the whole file (no header, another unit, several ranges or a malformed one). */
+function rawRange(header, total) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(String(header || "").trim())
+    if (!match || (match[1] === "" && match[2] === "")) return null
+    if (match[1] === "") {
+        const suffix = Number(match[2])
+        if (suffix === 0 || total === 0) return "unsatisfiable"
+        return {start: Math.max(0, total - suffix), end: total - 1}
+    }
+    const start = Number(match[1])
+    const last = match[2] === "" ? null : Number(match[2])
+    if (last != null && last < start) return null
+    if (start >= total) return "unsatisfiable"
+    return {start, end: last == null ? total - 1 : Math.min(last, total - 1)}
+}
+/* Raw (design §7): the file downloadBlob answers ({file: {filename, mimeType}, text or bytes}) as text/plain, a still
+ * image, a video or an octet stream, never as a page of the site: nosniff, a sandboxing CSP, and an attachment for
+ * anything but plain text, those images and those videos. A video answers one byte range (206, or 416 outside the
+ * file), so that a browser can seek in it. */
 function raw(siteId, repositoryId, refPath) {
     const result = need("downloadBlob", {siteId, repositoryId, refPath})
     const file = result.file
     const content = result.bytes ?? result.text
     if (!file || content == null) fail()
-    const declared = String(file.mimeType || "")
-        .split(";")[0]
-        .trim()
-        .toLowerCase()
-    const inline = declared === "text/plain" || /^image\/(?:png|jpeg|gif|webp)$/.test(declared)
+    const type = rawType(file.mimeType)
     const response = ec.web.response
-    response.setContentType(
-        inline ? (declared === "text/plain" ? "text/plain; charset=utf-8" : declared) : "application/octet-stream"
-    )
+    response.setContentType(type.contentType)
     response.setHeader("X-Content-Type-Options", "nosniff")
-    response.setHeader("Content-Security-Policy", "default-src 'none'; sandbox")
-    response.setHeader("Content-Disposition", disposition(inline, file.filename))
-    response.write(content)
+    response.setHeader("Content-Security-Policy", type.video ? RAW_VIDEO_CSP : RAW_CSP)
+    response.setHeader("Content-Disposition", disposition(type.inline, file.filename))
+    if (!type.video || !(content instanceof Uint8Array)) {
+        response.write(content)
+        return
+    }
+    response.setHeader("Accept-Ranges", "bytes")
+    const total = content.length
+    const range = rawRange(ec.web.request?.getHeader("Range"), total)
+    if (range === "unsatisfiable") {
+        response.setStatus(416)
+        response.setHeader("Content-Range", "bytes */" + total)
+        return
+    }
+    if (!range) {
+        response.write(content)
+        return
+    }
+    response.setStatus(206)
+    response.setHeader("Content-Range", "bytes " + range.start + "-" + range.end + "/" + total)
+    response.write(content.slice(range.start, range.end + 1))
 }
 /* Commits (design §7): the history of a ref, or of a path at a ref, by day, 30 to a page (Older by the last commit's id). */
 function commits(shell, refPath) {
@@ -1346,6 +1394,8 @@ function samePath(one, other) {
     files,
     blob,
     raw,
+    rawType,
+    rawRange,
     blame,
     archive,
     commits,
