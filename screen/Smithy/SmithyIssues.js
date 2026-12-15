@@ -143,7 +143,7 @@ function listBody(c, path, filters, found, o) {
         }</a>`
     return h`<nav aria-label="Issue states" class="card smithy-tabs" id="SmithyIssueStates">${tab("open", "Open", counts.open)}${tab("closed", "Closed", counts.closed)}</nav><form method="get" action="${path}" class="card" role="search" id="SmithyIssueFind">${
         s.state === "open" ? "" : hidden("state", s.state)
-    }<label>Search <input type="search" name="q" value="${s.q}" maxlength="200"></label>${
+    }<label>Search <input type="search" name="q" value="${s.q}" maxlength="200" placeholder="Search issues"></label><details class="sm-filters"${attributes({open: !!(s.label || s.milestone || s.author || s.assignee || s.confidential || s.sort !== "created")})}><summary class="smithy-btn">Filters</summary><div>${
         o.labels?.length ? select(none, "label", "Label", [["", "Any label"], ...o.labels.map(l => [l.labelId, l.name])], {value: s.label}) : ""
     }${
         o.milestones?.length
@@ -164,7 +164,7 @@ function listBody(c, path, filters, found, o) {
         o.owner
             ? h`<label><input type="checkbox" name="confidential" value="only"${attributes({checked: s.confidential === "only"})}> Confidential only</label>`
             : ""
-    }<p><button>Show</button></p></form><section id="SmithyIssueList" aria-label="Issues">${
+    }</div></details><p><button>Show</button></p>${s.q || s.label || s.milestone || s.author || s.assignee || s.confidential || s.sort !== "created" ? h`<a href="${path + (s.state === "closed" ? "?state=closed" : "")}">Clear filters</a>` : ""}</form><section id="SmithyIssueList" aria-label="Issues">${
         found.issueList?.length ? issueRows(c, found.issueList, o.withRepository) : h`<p class="card">No issues to show.</p>`
     }</section>${found.nextCursor ? h`<p><a href="${filters.link(path, {cursor: found.nextCursor})}" id="SmithyIssuesMore">More issues</a></p>` : ""}`
 }
@@ -349,6 +349,43 @@ function newIssue(shell, bases, siteInfo, self) {
             html: h`${head}<p class="card" id="SmithyNoAccess">${shell.repository.archived ? "This repository is archived: no issue is filed in it." : "You cannot file an issue here."}</p>`
                 .html
         }
+    const reporting = self.endsWith("/-/issues/report")
+    if (reporting) {
+        const report = formOf(c, "createIssue", "appReport")
+        return {
+            html: h`<section id="issue-review">
+<style>
+#issue-review{--ink:#172b35;--muted:#48606b;--accent:#006d68;--line:#b5caca;--paper:#fafcfc;max-width:35rem;margin:1.25rem auto;color:var(--ink);text-align:left}
+#issue-review [hidden]{display:none!important}
+#issue-review form{display:block;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,5vw,32px);box-shadow:none;margin:0;overflow-wrap:anywhere}
+#issue-review h2{font-weight:700;font-family:inherit;font-size:1.65rem;line-height:1.2;letter-spacing:-.025em;margin:0 0 8px;color:inherit}
+#issue-review p,#issue-review label,#issue-review summary{font:inherit;line-height:1.45;margin:12px 0}
+#issue-review .audience,#issue-review #report-status{font-size:.94rem;color:var(--muted)}
+#issue-review .audience{border-bottom:1px solid var(--line);padding-bottom:18px}
+#issue-review .audience svg{vertical-align:-3px;margin-right:6px}
+#issue-review textarea,#issue-review button{box-sizing:border-box;width:100%;min-height:48px;font:inherit;font-size:1rem;border-radius:10px;padding:12px;margin:6px 0}
+#issue-review textarea{display:block;background:transparent;border:1px solid var(--line);color:inherit}
+#issue-review button{background:var(--accent);color:var(--paper);font-weight:650;border:0}
+#issue-review button[type=button]{background:none;color:var(--accent);border:1px solid currentColor}
+#issue-review button:disabled{opacity:.55;cursor:default}
+#issue-review :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#issue-review #report-title{font-size:1.25rem;font-weight:700;margin:16px 0 4px}
+#issue-review #report-text,#issue-review #report-codes{white-space:pre-wrap}
+#issue-review #report-codes{max-height:10rem;overflow:auto}
+#issue-review #report-status:empty{display:none}
+#issue-review form>p:last-child{margin:16px 0 0}
+@media(prefers-color-scheme:dark){#issue-review{--ink:#e7f3f3;--muted:#b4c8c8;--accent:#88dfd2;--line:#465e61;--paper:#16292e}}
+</style>
+${open(c, report, {title: "Report an issue"})}${hidden("repositoryId", repositoryId)}${hidden("confidential", "true")}
+<p class="audience"><svg aria-hidden="true" width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M4 8V5a4 4 0 0 1 8 0v3M8 11v3"/></svg><strong>Confidential</strong> · ${shell.repository.repositoryPath || "This repository"}<br>Only repository owners, group owners and site operators can review your report.</p>
+<div id="report-entry"><button type="button" id="report-paste" hidden>Paste from clipboard</button>
+${textarea(report, "body", "Report copied from the app", {required: true, maxlength: 32768, rows: 3})}</div>
+<div id="report-review" hidden><h3 id="report-title"></h3><p id="report-text"></p>
+<details id="report-events"><summary>Included actions and timing</summary><div id="report-codes"></div></details>
+<button id="report-clear" type="button">Use another report</button></div>
+<p id="report-status" role="status"></p>${submit("Send confidential report")}</section><script src="/assets/pass/issue-review.js?v=1" defer></script>`.html
+        }
+    }
     const f = formOf(c, "createIssue")
     const triage = !!caps.canTriage
     const labels = triage ? maybe("findLabels", {siteId, repositoryId})?.labelList || [] : []

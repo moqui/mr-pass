@@ -166,7 +166,7 @@ const NAME_PATH = /^[a-z0-9][a-z0-9_-]{1,38}(?:\/[a-z0-9][a-z0-9_-]{1,38}){0,4}$
 const mibOf = bytes =>
     bytes == null || bytes === "" || !Number.isFinite(Number(bytes)) ? "" : String(Number((Number(bytes) / 1048576).toFixed(3)))
 const tabsOf = (label, tabs, current) =>
-    h`<nav aria-label="${label}" class="card smithy-tabs">${tabs.map(([tab, text, href]) => h`<a href="${href}"${attributes({"aria-current": tab === current ? "page" : null})}>${text}</a>`)}</nav>`
+    h`<nav aria-label="${label}" class="card smithy-tabs sm-settings">${tabs.map(([tab, text, href]) => h`<a href="${href}"${attributes({"aria-current": tab === current ? "page" : null})}>${text}</a>`)}</nav>`
 
 /* A page that asks again before an ending or audience-widening action: the target and the consequence (lines), the action's
  * fields, and for a delete the path typed. A refusal returns here; a success goes to successTo unless the action has its own
@@ -269,15 +269,15 @@ function newRepository(siteId, bases, siteInfo, self) {
     const f = formOf(c, "createRepository")
     const policy = policyOf(settings.repositoryCreate)
     return {
-        html: h`${head}${open(c, f)}${hidden("operationId", portal.operationId())}${select(
+        html: h`${head}${open(c, f)}${hidden("operationId", portal.operationId())}<fieldset><legend>General</legend>${select(
             f,
             "groupId",
-            "Namespace",
+            "Owner",
             [["", handle ? "Your own: " + handle : "Your own namespace"], ...groups.map(g => [g.groupId, g.groupPath])],
             {
                 value: groups.find(g => g.groupPath === namespace)?.groupId || "",
                 hint:
-                    "A group's repository needs its Maintainer." +
+                    "You must be a maintainer to create a repository in a group." +
                     (policy === "operators"
                         ? " On this site only its operators make a repository of their own."
                         : handle
@@ -289,17 +289,17 @@ function newRepository(siteId, bases, siteInfo, self) {
             maxlength: 100,
             pattern: "[a-z0-9_][a-z0-9_.\\-]{0,99}",
             autocomplete: "off",
-            hint: "Lower case letters, digits, underscores, hyphens and dots. It is the last part of the repository's address."
-        })}${input(f, "name", "Name", {maxlength: 255})}${textarea(f, "description", "Description", {maxlength: 255})}${select(
+            hint: "Use lowercase letters, numbers, underscores, hyphens and dots. This path appears in the clone URL."
+        })}${input(f, "name", "Display name", {maxlength: 255})}${textarea(f, "description", "Description", {maxlength: 255})}</fieldset><fieldset><legend>Configuration</legend>${select(
             f,
             "visibility",
             "Visibility",
             VISIBILITY,
             {
                 value: "private",
-                hint: "A repository is no wider than its group."
+                hint: "The group limits who can see this repository."
             }
-        )}${check("withReadme", "Start with a README", false)}${submit("Create repository")}`.html
+        )}${check("withReadme", "Start with a README", false)}</fieldset>${submit("Create repository")}`.html
     }
 }
 
@@ -2027,6 +2027,25 @@ function leaseDialog(leaseId) {
         return null
     }
 }
+// The repository comes from the authorized Smithy form. A pasted report cannot select a destination or visibility.
+function appReportInput(repositoryId, text) {
+    if (!repositoryId || !text || text.length > 32768) return null
+    let draft
+    try {
+        draft = JSON.parse(text)
+    } catch {
+        return null
+    }
+    if (draft?.format !== "smithy.issue.v1" || draft.confidential !== true ||
+        typeof draft.operationId !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(draft.operationId) ||
+        typeof draft.title !== "string" || !draft.title.trim() || draft.title.length > 200 || /[\r\n]/.test(draft.title) ||
+        typeof draft.body !== "string" || !draft.body.trim() || draft.body.length > 4000) return null
+    const trace = draft.trace ?? ""
+    if (typeof trace !== "string" || trace.length > 200 || (trace && (trace.split(",").length > 20 ||
+        trace.split(",").some(event => !/^(A(0[1-9]|1[0-6])|E0[1-4])\.[0-9]{1,5}$/.test(event) || Number(event.split(".")[1]) > 60000)))) return null
+    const body = "AppReportV1 " + (trace || "none") + "\n\n" + draft.body.trim()
+    return {repositoryId, title: draft.title.trim(), body, confidential: true, operationId: draft.operationId}
+}
 /* One transition of Smithy/Do (Do.xml): the form's operation, then 303, to the page of what was made or changed with a
  * notice, or back to the form with the refusal. The framework has checked the session token before this runs. */
 function run(name, siteId, bases) {
@@ -2044,6 +2063,13 @@ function run(name, siteId, bases) {
         // what was typed is kept for the form's next page, but not for a record the caller may not see
         smithy.setFlash({form: name, key: param("formKey") || "", error, values: error.notFound ? {} : typed})
         smithy.seeOther(back)
+    }
+    const reporting = name === "createIssue" && (param("formKey") === "appReport" || back.endsWith("/-/issues/report"))
+    if (reporting) {
+        const safe = appReportInput(input.repositoryId, input.body)
+        if (!safe) return refuse({message: "Copy the complete report from the app and paste it here.", field: "body"})
+        for (const k of Object.keys(input)) delete input[k]
+        Object.assign(input, safe)
     }
     const confirm = typeof spec.confirm === "function" ? spec.confirm(posted) : !!spec.confirm
     if (confirm && param("confirm") !== "yes") return refuse({message: "Confirm this change on its own page first.", field: null})
@@ -2092,7 +2118,7 @@ function run(name, siteId, bases) {
         ...(spec.token && result.token ? {token: {name: input.name || "", token: String(result.token)}} : {})
     })
     smithy.seeOther(
-        (spec.done && spec.done(result, c, back, {siteId, ...input})) || (spec.account ? gitAccessPage : under(c.base, param("successTo")) || back)
+        (spec.done && spec.done(result, c, reporting ? back.replace(/\/report$/, "/new") : back, {siteId, ...input})) || (spec.account ? gitAccessPage : under(c.base, param("successTo")) || back)
     )
 }
 /* editFile (design §9.5): one step of a file's edit to the next. What was typed is kept in the session for the one next page

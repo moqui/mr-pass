@@ -1,0 +1,149 @@
+/* The Account app is shared. Only a Smithy account page supplies this wrapper. */
+:root:has(.smithy-account) {
+  --paper: #fff;
+  --sheet: #fff;
+  --alt: #f6f8fa;
+  --ink: #1f2328;
+  --muted: #59636e;
+  --line: #d1d9e0;
+  --link: #0969da;
+  --mint: #ddf4ff;
+  --danger: #b62324;
+  --sm-primary: #1f803d;
+  --width: 70rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:has(.smithy-account) {
+    --paper: #0d1117;
+    --sheet: #0d1117;
+    --alt: #161b22;
+    --ink: #e6edf3;
+    --muted: #9da7b3;
+    --line: #343c46;
+    --link: #79b8ff;
+    --mint: #142e49;
+    --danger: #ff8987;
+  }
+}
+body.pass-shell:has(.smithy-account) {
+  font: .9rem/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+body:has(.smithy-account)::before,
+body:has(.smithy-account) > footer::before { display: none; }
+body:has(.smithy-account) > :is(header, footer) {
+  border-color: var(--line);
+  border-width: 1px;
+  background: var(--alt);
+  padding-block: .75rem;
+}
+body:has(.smithy-account) > footer {
+  background: var(--paper);
+  color: var(--muted);
+  font: inherit;
+  font-size: .8rem;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: center;
+}
+body:has(.smithy-account) .pass-brand { font: inherit; font-size: 1rem; letter-spacing: normal; }
+body:has(.smithy-account) .pass-brand img { max-height: 2rem; width: auto; }
+body:has(.smithy-account) .pass-brand small {
+  background: none;
+  border-color: var(--line);
+  color: var(--muted);
+  font: inherit;
+  font-size: .8rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+body:has(.smithy-account) > header nav { font-size: .875rem; }
+body:has(.smithy-account) > header nav a { font-weight: 500; }
+body.pass-shell:has(.smithy-account) > header nav .pass-login {
+  color: var(--ink);
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.smithy-account { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+.smithy-account:has(.smithy-account-nav) { grid-template-columns: 14rem minmax(0, 1fr); }
+.smithy-account-nav { display: flex; flex-direction: column; align-items: stretch; gap: .2rem; }
+.pass-shell[data-app=account] main .smithy-account-nav a {
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: .375rem;
+  padding: .45rem .7rem;
+}
+.smithy-account-nav a:first-child { margin-bottom: .75rem; }
+.smithy-account-nav a:hover, .smithy-account-nav [aria-current] { background: var(--alt); }
+.smithy-account-nav [aria-current] { box-shadow: inset 3px 0 var(--link); font-weight: 600; }
+.smithy-account :is(h1, h2, h3) { font-family: inherit; font-weight: 600; letter-spacing: -.02em; line-height: 1.35; }
+.smithy-account h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+.smithy-account h2 { font-size: 1.125rem; }
+.smithy-account :is(form, .card, article) { padding: 1rem; border: 1px solid var(--line); border-radius: .5rem; }
+.smithy-account fieldset { margin: 0; }
+.smithy-account label { margin: 0 0 .4rem; font-weight: 500; }
+.smithy-account input:not([type=checkbox], [type=radio], [type=hidden]),
+.smithy-account :is(select, textarea) {
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: .375rem;
+  padding: .45rem .7rem;
+  width: min(100%, 32rem);
+  margin-bottom: 1rem;
+  display: block;
+}
+.smithy-account :focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.smithy-account button {
+  background: var(--sm-primary);
+  border: 1px solid rgb(31 35 40 / 15%);
+  border-radius: .375rem;
+  min-height: 2.3rem;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none;
+}
+.smithy-account button:hover { background: #176c32; }
+.smithy-account :is(#PassSettingsEndSession, #PassSettingsLeaveSite, #PassSettingsRequestPersonalDataAction) button {
+  background: var(--alt);
+  color: var(--danger);
+  border-color: var(--line);
+}
+.smithy-account [role=alert], .smithy-account [role=status] { padding: .8rem; border-radius: .375rem; }
+.smithy-account [role=alert] { border: 1px solid var(--danger); }
+.smithy-account .wrap { overflow-wrap: anywhere; }
+.smithy-account pre { white-space: pre-wrap; }
+.smithy-account #SmithyNewTokenValue { user-select: all; }
+.smithy-account #SmithyTokens, .smithy-account #SmithySshKeys { margin-top: 1.75rem; }
+
+/* The sign-in, recovery, verification and registration pages share one narrow form column. */
+body.pass-shell:has(.smithy-auth) > header:has(.pass-login):not(:has(nav a:not(.pass-login))) { display: none; }
+.smithy-auth { width: min(100%, 22rem); margin: 0 auto; }
+.smithy-auth-mark { display: block; width: fit-content; max-width: 100%; margin: 0 auto .85rem; }
+.smithy-auth-mark img { display: block; object-fit: contain; }
+.smithy-auth h1 { text-align: center; font-size: 1.5rem; font-weight: 500; margin-bottom: 1.5rem; }
+.smithy-auth > p { text-align: center; margin-block: 1rem; }
+.smithy-auth form, .smithy-auth #PassLoginStartSession { padding: 0; border: 0; margin: 0; }
+.smithy-auth a { text-decoration: none; }
+.smithy-auth a:hover { text-decoration: underline; }
+.smithy-password-label, .smithy-auth-divider { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+.smithy-password-label { justify-content: space-between; }
+.smithy-password-label a { font-size: .835rem; margin-bottom: .4rem; }
+.smithy-auth .smithy-auth-divider { justify-content: center; align-items: center; margin: 1.2rem 0; color: var(--muted); }
+.smithy-auth-divider::before, .smithy-auth-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.smithy-auth form button { width: 100%; min-height: 2.55rem; margin: 0; }
+.smithy-auth #PassLoginStartSso button { background: var(--alt); color: var(--ink); border-color: var(--line); }
+.smithy-auth #PassLoginStartSso button + button { margin-top: .6rem; }
+.smithy-auth #PassLoginStartSso button:hover { border-color: var(--muted); }
+@media (max-width: 45rem) {
+  .smithy-account:has(.smithy-account-nav) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .smithy-account-nav { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; padding: .2rem; }
+  .smithy-account-nav a { white-space: nowrap; }
+  .smithy-account-nav a:first-child { margin-bottom: 0; }
+  .smithy-account :is(input, select, textarea, button) { font-size: 1rem; min-height: 2.75rem; }
+  .smithy-account input:is([type=checkbox], [type=radio]) { min-height: auto; }
+}
+
+body.pass-shell .pass-brand img.smithy-mark { height: 2.75rem; max-height: 2.75rem; width: auto; }
+@media (prefers-color-scheme: dark) {
+  .smithy-mark, .smithy-auth-mark img[src$="/smithy-pour.png"] { filter: drop-shadow(0 0 1px #f6f8fac9); }
+}

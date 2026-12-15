@@ -169,7 +169,7 @@ function runForm(c, shell, found) {
     const f = formOf(c, "runPipeline")
     const names = found.pipelineList || []
     if (!names.length)
-        return h`<p class="card" id="SmithyRunNone">No pipeline of the ci.xml on ${shell.repository.defaultBranch || "the default branch"} has the manual event, so none is run from here. A pipeline with <code>on="manual"</code> is.</p>`
+        return h`<p class="card" id="SmithyRunNone">To run a pipeline here, set <code>on="manual"</code> in <code>ci.xml</code> on ${shell.repository.defaultBranch || "the default branch"}.</p>`
     return h`<details class="card" id="SmithyRunPipeline"${attributes({open: !!f.error})}><summary><strong>Run pipeline</strong></summary>${open(c, f, {plain: true})}${hidden(
         "repositoryId",
         shell.repository.repositoryId
@@ -182,7 +182,7 @@ function runForm(c, shell, found) {
         value: shell.repository.defaultBranch || "main",
         required: true,
         maxlength: 250,
-        hint: "Its ci.xml at that ref is what runs."
+        hint: "The run uses ci.xml from this branch or tag."
     })}${submit("Run pipeline")}</details>`
 }
 

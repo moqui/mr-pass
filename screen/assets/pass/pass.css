@@ -1,0 +1,230 @@
+@font-face {
+  font-family: Archivo;
+  src: url(archivo-black.woff2) format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Atkinson;
+  src: url(atkinson-hyperlegible-next-latin-wght-normal.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Mono;
+  src: url(atkinson-hyperlegible-mono-latin-wght-normal.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* Font licenses in theme/Archivo-LICENSE.txt and theme/Atkinson-NOTICES.md. */
+/* PASS shares the Starter store's type and ink. A site's brand can replace the paper, ink, sheet and link colors. */
+:root {
+  color-scheme: light dark;
+  --paper: #fff6df;
+  --sheet: #fffdf5;
+  --ink: #142b34;
+  --link: #006960;
+  --key: #ffc443;
+  --signal: #cf481a;
+  --mint: #d2ebe0;
+  --alt: #f7f2e4;
+  --muted: #41595a;
+  --line: #c4c7b9;
+  --danger: #a32713;
+  --display: Archivo, system-ui, sans-serif;
+  --mono: Mono, ui-monospace, monospace;
+  --width: 65rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #10232b;
+    --sheet: #1b333d;
+    --ink: #fff6df;
+    --link: #94e5cc;
+    --mint: #224945;
+    --alt: #203c45;
+    --muted: #bbceca;
+    --line: #455f65;
+    --danger: #ff9e83;
+  }
+}
+* { box-sizing: border-box; }
+body.pass-shell {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.08rem/1.5 Atkinson, system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+a { color: var(--link); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px dashed currentColor; outline-offset: 3px; }
+.skip { position: absolute; left: 1rem; top: -10rem; background: var(--sheet); padding: .75rem; z-index: 5; }
+.skip:focus { top: 1rem; }
+img { max-width: 100%; }
+nav, body > header, .pass-brand { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.15rem; }
+body > header, body > footer { padding: 1rem max(4%, (100% - var(--width)) / 2); }
+body > header { border-bottom: 2px solid var(--ink); background: var(--sheet); gap: .8rem 1.8rem; }
+.pass-brand { gap: .6rem; font: 900 clamp(1.35rem, 2vw, 1.75rem)/1.1 var(--display); letter-spacing: -.05em; }
+.pass-brand strong { min-width: 0; }
+.pass-brand img { max-width: 8rem; object-fit: contain; }
+.pass-brand small, body > footer, main .post-meta {
+  font: 700 .82rem/1.35 var(--mono);
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+.pass-brand small {
+  padding: .15rem .45rem;
+  background: var(--mint);
+  border: 1px solid;
+  border-radius: .2rem;
+}
+body > header nav { flex: 1 1 auto; font-size: 1rem; }
+body > header a { text-decoration: none; color: inherit; font-weight: 700; }
+body > header a:hover { text-decoration: underline; }
+body > header nav a { padding-block: .35rem; }
+.pass-shell > header nav .pass-login {
+  padding: .28rem .8rem;
+  color: #142b34;
+  background: var(--key);
+  border: 2px solid;
+  border-radius: .3rem;
+  box-shadow: 2px 2px;
+}
+body > footer { border-top: 2px solid var(--ink); background: var(--sheet); }
+body > footer small { font-size: inherit; }
+body > footer::before {
+  display: inline-block;
+  content: "";
+  width: .65rem;
+  height: .65rem;
+  margin-right: 2.75rem;
+  background: #006960;
+  box-shadow: .95rem 0 var(--key), 1.9rem 0 var(--signal);
+}
+body > main { width: min(92%, var(--width)); margin: 0 auto; padding: clamp(1.5rem, 3vw, 3rem) 0; flex: 1; }
+h1, h2, h3 { line-height: 1.15; }
+h1, h2 { font-family: var(--display); font-weight: 900; letter-spacing: -.045em; }
+:where(body:not([data-app=smithy])) main h2 { font-size: 1.5rem; }
+article, form, .card {
+  background: var(--sheet);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 2px solid var(--ink);
+  border-radius: .45rem;
+  margin: 0 0 1rem;
+}
+:where(article, form, .card) > :first-child { margin-top: 0; }
+:where(article, form, .card) > :last-child { margin-bottom: 0; }
+:where(body:not([data-app=smithy])) main > article { border-inline-start-width: .5rem; border-inline-start-color: var(--link); }
+:where(body:not([data-app=smithy])) main > article h2 a { text-decoration: none; }
+:where(body:not([data-app=smithy])) main > article h2 a:hover { text-decoration: underline; }
+.accepted, [role=status]:not(:empty) { padding: .45rem .8rem; background: var(--mint); }
+dt { font-weight: 700; }
+.error { color: var(--danger); }
+label { display: block; margin: .7rem 0; }
+fieldset { min-width: 0; border: 0; padding: 0; }
+input, textarea, select, button:where(:not(.q-btn)) {
+  font: inherit;
+  max-width: 100%;
+  color: var(--ink);
+  background: var(--sheet);
+  padding: .45rem .6rem;
+  border: 1.5px solid var(--ink);
+  border-radius: .3rem;
+  accent-color: var(--link);
+}
+textarea { display: block; width: 100%; min-height: 10rem; }
+button:where(:not(.q-btn)) {
+  padding-inline: 1rem;
+  font-weight: 750;
+  background: var(--key);
+  color: #142b34;
+  border: 2px solid;
+  min-height: 44px;
+  box-shadow: 2px 2px;
+  cursor: pointer;
+}
+button:where(:not(.q-btn)):hover { background: #ffdb83; }
+button:disabled { opacity: .65; cursor: default; box-shadow: none; }
+.reactions form { border: 0; }
+.table-wrap { overflow-x: auto; }
+.lines { border-collapse: collapse; width: 100%; }
+.lines th, .lines td { text-align: left; padding: .4rem; vertical-align: top; border-bottom: 1px solid var(--line); }
+.lines thead { background: var(--mint); }
+/* Portal forms and Forum's view selector */
+body:not([data-app=smithy]) main > nav { margin-bottom: 1rem; }
+.pass-views { gap: .45rem; }
+.pass-views a {
+  font-weight: 700;
+  text-decoration: none;
+  padding: .25rem .7rem;
+  border-radius: .3rem;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+}
+.pass-views a:hover, .pass-views a[aria-current] { background: var(--mint); border-color: var(--link); }
+body:not([data-app=smithy]) main > form fieldset > button { margin-top: .85rem; }
+body:not([data-app=smithy]) main > form :is(input, select, textarea) { background: var(--paper); }
+body > main:has(#PassLoginStartSession) { max-width: 32rem; }
+form[id^=PassLogin] input:not([type=hidden],[type=checkbox],[type=radio]) { width: 100%; }
+form[id^=PassLogin] button { margin-top: 1rem; }
+form[id^=PassLogin] h2 { font-size: 1.2rem; }
+#PassLoginStartSession > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#PassLoginStartSession, #HelpSearch { border-top: .45rem solid var(--key); }
+#HelpSearch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .8rem; align-items: end; }
+#HelpSearch label { display: grid; gap: .4rem; font-weight: 700; margin: 0; }
+#HelpSearch input { width: 100%; min-width: 0; min-height: 44px; font-weight: 400; }
+#HelpSearchHint { grid-column: 1 / -1; grid-row: 2; margin: 0; color: var(--muted); }
+
+/* Keep the amount and currency together, even when the line table needs to scroll. */
+body:is([data-app=billing], [data-app=supplier], [data-app=sales], [data-app=support]) dl {
+  display: grid;
+  grid-template-columns: fit-content(38%) minmax(0, 1fr);
+  gap: .35rem 1rem;
+}
+body:is([data-app=billing], [data-app=supplier], [data-app=sales], [data-app=support]) dd { margin: 0; }
+body:not([data-app=smithy]) .lines { font-size: .98rem; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+body:not([data-app=smithy]) .lines caption {
+  font: 700 .85rem var(--mono);
+  text-align: start;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-bottom: .5rem;
+}
+#PublicInvoice .lines :is(th, td):not(:first-child) { text-align: end; white-space: nowrap; }
+#PublicInvoice dl:last-child { margin-inline-start: auto; max-width: 18rem; grid-template-columns: 1fr auto; }
+#PublicInvoice dl:last-child dd { text-align: end; font-variant-numeric: tabular-nums; }
+#PublicInvoice dl:last-child > :nth-last-child(-n+2) { border-top: 2px solid var(--ink); padding-top: .4rem; }
+@media (max-width: 33rem) {
+  body:not([data-app=smithy]) .lines { font-size: .9rem; }
+  body:not([data-app=smithy]) .lines :is(th, td) { padding-inline: .23rem; }
+}
+body[data-app=forum] main > article { padding: .95rem 1.2rem; }
+body[data-app=forum] main > article h2 { font: 750 1.3rem/1.25 Atkinson, system-ui, sans-serif; letter-spacing: -.02em; margin-bottom: .3rem; }
+body[data-app=forum] main > article:has(h2 > a) > p:last-child { margin-block: 0; color: var(--muted); }
+
+/* The discussion and editor islands load Quasar after the shell. Keep the page chrome consistent on hydration. */
+body.pass-shell.body--dark { background: var(--paper); color: var(--ink); }
+
+.pass-shell:not([data-app=smithy]) main a:not(.q-btn) { color: var(--link); }
+.pass-shell:not([data-app=smithy]) main > h1 { font: 900 clamp(2rem, 4vw, 3rem)/1.1 var(--display); margin: 0 0 .55em; }
+.pass-shell #public-root .q-page { padding: 0; }
+#public-root article[data-post-id] > p:first-child, .pass-shell main .post-meta {
+  font: 700 .85rem/1.45 var(--mono);
+  letter-spacing: .025em;
+  color: var(--muted);
+}
+#public-root .post-actions { margin-block: .65rem; font-size: .95rem; }
+#public-root .q-layout, #public-root .q-page { min-height: 0 !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

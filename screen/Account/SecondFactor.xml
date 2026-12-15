@@ -21,10 +21,19 @@
     ]]></script>
   </actions>
   <widgets>
-    <render-mode>
-      <text type="html" location="component://mr-pass/screen/Shared/Page.html.fancy"/>
-    </render-mode>
-    <section name="PassSecondFactorCompleteSessionSection" condition="view.forms.some(form =&gt; form.op === 'completeSession')">
+    <section name="SmithySecondFactor" condition="smithyAccount">
+      <widgets>
+        <render-mode>
+          <text type="html" location="component://mr-pass/screen/Account/SmithyAuth.html.fancy"/>
+        </render-mode>
+      </widgets>
+      <fail-widgets>
+        <render-mode>
+          <text type="html" location="component://mr-pass/screen/Shared/Page.html.fancy"/>
+        </render-mode>
+      </fail-widgets>
+    </section>
+    <section name="PassSecondFactorCompleteSessionSection" condition="!smithyAccount &amp;&amp; view.forms.some(form =&gt; form.op === 'completeSession')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassSecondFactorCompleteSession" action="${publicPath}/save"><h2>Verify</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>

@@ -28,6 +28,18 @@
   <always-actions>
     <set field="passApp" value="smithy"/>
   </always-actions>
+  <transition name="reportLogin" method="get" read-only="true">
+    <parameter name="reportPath"/>
+    <actions>
+      <script><![CDATA[
+        const back = String(reportPath || "")
+        if (!/^\/(?!\/)[a-zA-Z0-9_.\/-]+\/-\/issues\/report$/.test(back) || back.includes("..")) throw Error("Invalid report path")
+        ec.web.response.setHeader("Cache-Control", "no-store")
+        ec.web.response.sendRedirect((passBases.account ?? "/account") + "/Login?returnTo=" + encodeURIComponent(back))
+      ]]></script>
+    </actions>
+    <default-response type="none"/>
+  </transition>
   <transition name="redirect" method="get" read-only="true">
     <parameter name="location"/>
     <actions>

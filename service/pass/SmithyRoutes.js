@@ -325,7 +325,7 @@ function repositorySection(section, parameters) {
         }
         case "issues":
             if (!rest.length) return with_(R + "Issues")
-            if (rest.length === 1 && rest[0] === "new") return with_("/Smithy/NewIssue")
+            if (rest.length === 1 && ["new", "report"].includes(rest[0])) return with_("/Smithy/NewIssue")
             return with_("/Smithy/IssueDetail", {issueNumber: one(rest, NUM)})
         case "labels":
             return exact(R + "Labels")
@@ -444,6 +444,17 @@ function parse(suffix, base, resolve) {
 }
 /* The route of a request in a Smithy mount: the grammar with the authority's lookup through the facade. */
 function route(siteId, suffix, base) {
+    // Require a session before resolving any report target, including unknown repositories.
+    // A signed-in request still goes through normal repository and issue access checks.
+    if (!ec.user.userId && String(suffix).endsWith("/-/issues/report")) {
+        const parts = segments(suffix)
+        const names = parts.slice(0, -3)
+        if (parts.slice(-3).join("/") === "-/issues/report" && names.length >= 2 && names.length <= 5 &&
+            names.every((name, i) => GROUP_SEGMENT.test(name.toLowerCase()) ||
+                (i === names.length - 1 && slugValid(name.toLowerCase()))))
+            return page("/Smithy/reportLogin", {reportPath: (base || "") + "/" + names.join("/") + "/-/issues/report"})
+        fail()
+    }
     const resolve = path => {
         try {
             return ec.service

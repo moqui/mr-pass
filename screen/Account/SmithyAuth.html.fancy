@@ -1,0 +1,108 @@
+<#assign returnPath = ec.resource.script('component://mr-pass/service/pass/Account.js').safeReturnPath(ec.web.parameters.returnTo || ec.web.sessionAttributes.passReturnTo) || passBases.smithy || '/'>
+<#assign destination = '?returnTo=' + encodeURIComponent(returnPath)>
+<#assign loginHref = passBases.account + '/Login' + destination>
+<#assign registerHref = passBases.account + '/Register' + destination>
+<div class="smithy-auth">
+  <a class="smithy-auth-mark" href="${passBases.smithy || '/'}"><img src="${siteInfo.brand?.logoUrl || '/assets/pass/smithy-pour.png'}" alt="${siteInfo.site.name}" height="${siteInfo.brand?.logoUrl ? 42 : 64}"></a>
+  <#if screenName == 'Login'>
+    <#if ec.web.parameters.recover == '1'>
+      <h1>${ec.l10n.localize('Reset your password')}</h1>
+      <p>${ec.l10n.localize('Enter the email address you use to sign in.')}</p>
+      <form method="post" id="PassLoginRequestRecovery" action="${publicPath}/save">
+        <input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">
+        <input type="hidden" name="formAction" value="requestRecovery">
+        <input type="hidden" name="operationId" value="${ec.user.randomString(32)}">
+        <input type="hidden" name="returnTo" value="${returnPath}">
+        <label for="PassLoginRequestRecovery_emailAddress">${ec.l10n.localize('Email')}</label>
+        <input type="email" id="PassLoginRequestRecovery_emailAddress" name="emailAddress" autocomplete="email" required>
+        <button type="submit">${ec.l10n.localize('Send recovery instructions')}</button>
+      </form>
+      <p><a href="${loginHref}">${ec.l10n.localize('Back to sign in')}</a></p>
+    <#else>
+      <h1>${ec.l10n.localize('Sign in to')} ${siteInfo.site.name}</h1>
+      <#if ec.web.parameters.saved><p role="status">${ec.l10n.localize('If the address matches an account, check your email for recovery instructions.')}</p></#if>
+      <form method="post" id="PassLoginStartSession" action="${publicPath}/save">
+        <input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">
+        <input type="hidden" name="formAction" value="startSession">
+        <input type="hidden" name="operationId" value="${ec.user.randomString(32)}">
+        <input type="hidden" name="returnTo" value="${returnPath}">
+        <label for="PassLoginStartSession_username">${ec.l10n.localize('Email or username')}</label>
+        <input type="text" name="username" id="PassLoginStartSession_username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <div class="smithy-password-label">
+          <label for="PassLoginStartSession_password">${ec.l10n.localize('Password')}</label>
+          <a href="${loginHref}&amp;recover=1">${ec.l10n.localize('Forgot password?')}</a>
+        </div>
+        <input type="password" name="password" id="PassLoginStartSession_password" autocomplete="current-password" required>
+        <button type="submit" id="PassLoginStartSession_submitAction">${ec.l10n.localize('Sign in')}</button>
+      </form>
+      <#if siteInfo.ssoFlows?.length>
+        <div class="smithy-auth-divider">${ec.l10n.localize('or')}</div>
+        <form method="post" id="PassLoginStartSso" action="${publicPath}/save">
+          <input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">
+          <input type="hidden" name="formAction" value="startSso">
+          <input type="hidden" name="operationId" value="${ec.user.randomString(32)}">
+          <input type="hidden" name="returnTo" value="${returnPath}">
+          <#list siteInfo.ssoFlows as flow>
+            <button type="submit" name="authFlowId" value="${flow.flowId}">${ec.l10n.localize('Continue with')} ${flow.name || flow.flowId}</button>
+          </#list>
+        </form>
+      </#if>
+      <#if siteInfo.site.registrationMode == 'open' && !siteInfo.authenticated>
+        <p>${ec.l10n.localize('New here?')} <a href="${registerHref}">${ec.l10n.localize('Create an account')}</a></p>
+      </#if>
+    </#if>
+  <#elseif screenName == 'SecondFactor'>
+    <h1>${ec.l10n.localize('Verify sign-in')}</h1>
+    <form method="post" id="PassSecondFactorCompleteSession" action="${publicPath}/save">
+      <input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">
+      <input type="hidden" name="formAction" value="completeSession">
+      <input type="hidden" name="operationId" value="${ec.user.randomString(32)}">
+      <label for="PassSecondFactorCompleteSession_code">${ec.l10n.localize('Authentication code')}</label>
+      <input type="text" id="PassSecondFactorCompleteSession_code" name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required>
+      <button type="submit">${ec.l10n.localize('Verify')}</button>
+    </form>
+    <p><a href="${loginHref}">${ec.l10n.localize('Back to sign in')}</a></p>
+  <#elseif screenName == 'Register'>
+    <#if siteInfo.authenticated>
+      <h1>${ec.l10n.localize('Join this site')}</h1>
+      <form method="post" id="PassRegisterJoinSite" action="${publicPath}/save">
+        <input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">
+        <input type="hidden" name="operationId" value="${ec.user.randomString(32)}">
+        <input type="hidden" name="formAction" value="joinSite">
+        <button type="submit">${ec.l10n.localize('Join this site')}</button>
+      </form>
+    <#elseif ec.web.parameters.saved || ec.web.parameters.token || ec.web.parameters.verify == '1'>
+      <h1>${ec.l10n.localize('Verify your email')}</h1>
+      <p>${ec.l10n.localize('Enter the code from your email and choose a password.')}</p>
+      <form method="post" id="PassRegisterVerifyRegistration" action="${publicPath}/save">
+        <input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">
+        <input type="hidden" name="operationId" value="${ec.user.randomString(32)}">
+        <input type="hidden" name="formAction" value="verifyRegistration">
+        <input type="hidden" name="returnTo" value="${returnPath}">
+        <label for="PassRegisterVerifyRegistration_token">${ec.l10n.localize('Verification code')}</label>
+        <input type="text" id="PassRegisterVerifyRegistration_token" name="token" value="${ec.web.parameters.token || ''}" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required>
+        <label for="PassRegisterVerifyRegistration_newPassword">${ec.l10n.localize('Choose a password')}</label>
+        <input type="password" name="newPassword" id="PassRegisterVerifyRegistration_newPassword" autocomplete="new-password" required>
+        <button type="submit">${ec.l10n.localize('Verify address')}</button>
+      </form>
+      <p><a href="${registerHref}">${ec.l10n.localize('Request another code')}</a></p>
+    <#else>
+      <h1>${ec.l10n.localize('Create your account')}</h1>
+      <form method="post" id="PassRegisterBeginRegistration" action="${publicPath}/save">
+        <input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">
+        <input type="hidden" name="operationId" value="${ec.user.randomString(32)}">
+        <input type="hidden" name="formAction" value="beginRegistration">
+        <input type="hidden" name="returnTo" value="${returnPath}">
+        <label for="PassRegisterBeginRegistration_emailAddress">${ec.l10n.localize('Email')}</label>
+        <input type="email" id="PassRegisterBeginRegistration_emailAddress" name="emailAddress" autocomplete="email" required>
+        <#if ec.web.parameters.invitationToken || siteInfo.site.registrationMode != 'open'>
+          <label for="PassRegisterBeginRegistration_invitationToken">${ec.l10n.localize('Invitation code')}</label>
+          <input type="text" name="invitationToken" id="PassRegisterBeginRegistration_invitationToken" value="${ec.web.parameters.invitationToken || ''}">
+        </#if>
+        <button type="submit">${ec.l10n.localize('Send verification code')}</button>
+      </form>
+      <p><a href="${registerHref}&amp;verify=1">${ec.l10n.localize('I already have a code')}</a></p>
+    </#if>
+    <#if !siteInfo.authenticated><p>${ec.l10n.localize('Already have an account?')} <a href="${loginHref}">${ec.l10n.localize('Sign in')}</a></p></#if>
+  </#if>
+</div>

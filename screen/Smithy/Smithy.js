@@ -523,8 +523,6 @@ function repositoryShell(siteId, repositoryId, base, path) {
                 current: ["", "tree", "blob", "blame", "edit", "new", "upload", "delete"].includes(word)
             },
             {label: "Commits", href: u.section("commits"), current: ["commits", "commit"].includes(word)},
-            {label: "Branches", href: u.section("branches"), current: word === "branches"},
-            {label: "Tags", href: u.section("tags"), current: word === "tags"},
             // a feature turned off has no tab (and its pages are Not Found)
             ...(repository.features?.issues
                 ? [
@@ -550,6 +548,8 @@ function repositoryShell(siteId, repositoryId, base, path) {
             ...(repository.features?.pipelines
                 ? [{label: "Pipelines", href: u.section("pipelines"), current: word === "pipelines" || word === "artifacts"}]
                 : []),
+            {label: "Branches", href: u.section("branches"), current: word === "branches"},
+            {label: "Tags", href: u.section("tags"), current: word === "tags"},
             // DG7: the releases (a repository has them whatever its features), and its docs where they are on
             {label: "Releases", href: u.section("releases"), current: word === "releases" || word === "release-assets"},
             ...(repository.features?.docs ? [{label: "Docs", href: u.section("docs"), current: word === "docs"}] : []),

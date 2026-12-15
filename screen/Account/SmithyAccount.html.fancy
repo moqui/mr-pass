@@ -1,0 +1,12 @@
+<#if smithyAccount>
+<div class="smithy-account">
+<#if siteInfo.authenticated && !['Login', 'Register', 'SecondFactor'].includes(String(publicPath).split('/').pop())>
+<nav class="smithy-account-nav" aria-label="${ec.l10n.localize('Account')}">
+  <a href="${passBases.smithy || '/'}">${ec.l10n.localize('Back to repositories')}</a>
+  <#list [['Home', 'Overview'], ['Settings', 'Profile and security'], ['GitAccess', 'Git access'], ['Notifications', 'Notifications'], ['EmailPreferences', 'Email preferences']] as item>
+    <a href="${passBases.account}/${item[0]}"<#if publicPath == passBases.account + '/' + item[0]> aria-current="page"</#if>>${ec.l10n.localize(item[1])}</a>
+  </#list>
+</nav>
+</#if>
+<div class="smithy-account-content">
+</#if>

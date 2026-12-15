@@ -130,7 +130,7 @@ function mergeRequests(shell, bases, siteInfo, self) {
         } · ${Number(m.commentCount) || 0} ${Number(m.commentCount) === 1 ? "comment" : "comments"}</small></p></article>`
     })
     return {
-        html: h`<h2>Merge requests</h2><p id="SmithyNewMergeRequestLink"><a href="${ru.fresh}">${ec.l10n.localize("New merge request")}</a></p><nav aria-label="Merge request states" class="card smithy-tabs" id="SmithyMergeRequestStates">${tab("open", "Open", counts.open)}${tab("merged", "Merged", counts.merged)}${tab("closed", "Closed", counts.closed)}</nav><form method="get" action="${ru.list}" class="card" role="search" id="SmithyMergeRequestFind"><label>Search <input type="search" name="q" value="${s.q}" maxlength="200"></label><label>Author <input name="author" value="${s.author}" maxlength="39" placeholder="handle"></label><label>Reviewer <input name="reviewer" value="${s.reviewer}" maxlength="39" placeholder="handle"></label><label>Target branch <input name="target" value="${s.target}" maxlength="250"></label>${select(
+        html: h`<h2>Merge requests</h2><p id="SmithyNewMergeRequestLink"><a href="${ru.fresh}">${ec.l10n.localize("New merge request")}</a></p><nav aria-label="Merge request states" class="card smithy-tabs" id="SmithyMergeRequestStates">${tab("open", "Open", counts.open)}${tab("merged", "Merged", counts.merged)}${tab("closed", "Closed", counts.closed)}</nav><form method="get" action="${ru.list}" class="card" role="search" id="SmithyMergeRequestFind"><label>Search <input type="search" name="q" value="${s.q}" maxlength="200" placeholder="Search merge requests"></label><details class="sm-filters"${attributes({open: !!(s.author || s.reviewer || s.target || s.state === "draft")})}><summary class="smithy-btn">Filters</summary><div><label>Author <input name="author" value="${s.author}" maxlength="39" placeholder="handle"></label><label>Reviewer <input name="reviewer" value="${s.reviewer}" maxlength="39" placeholder="handle"></label><label>Target branch <input name="target" value="${s.target}" maxlength="250"></label>${select(
             formOf(c, ""),
             "state",
             "Show",
@@ -141,7 +141,7 @@ function mergeRequests(shell, bases, siteInfo, self) {
                 ["closed", "Closed"]
             ],
             {value: s.state}
-        )}<p><button>Show</button></p></form><section id="SmithyMergeRequestList" aria-label="Merge requests">${
+        )}</div></details><p><button>Show</button></p>${s.q || s.author || s.reviewer || s.target || s.state === "draft" ? h`<a href="${ru.list + (s.state === "closed" || s.state === "merged" ? "?state=" + s.state : "")}">Clear filters</a>` : ""}</form><section id="SmithyMergeRequestList" aria-label="Merge requests">${
             rows.length ? rows : h`<p class="card">No merge requests to show.</p>`
         }</section>${found.nextCursor ? h`<p><a href="${filters.link(ru.list, {cursor: found.nextCursor})}" id="SmithyMergeRequestsMore">More merge requests</a></p>` : ""}`
             .html
@@ -874,7 +874,7 @@ function changes(shell, request, bases, siteInfo, self, asked) {
     const threadCount = file => threads.filter(thread => thread.path === file.path && !thread.resolved).length
     const before = h`<section id="SmithyChanges" aria-label="${ec.l10n.localize("Changed files")}"><div class="smithy-difftools"><h3>${count === 1 ? ec.resource.expand("${count} file changed", "", {count: count}) : ec.resource.expand("${count} files changed", "", {count: count})} <small>+${Number(found.insertions) || 0} −${Number(found.deletions) || 0}</small></h3><nav aria-label="${ec.l10n.localize("Diff view")}" class="smithy-seg">${viewLink(null, "Unified")}${viewLink("split", "Split")}</nav></div>${
             found.truncated && !onePath ? h`<p class="card">${ec.l10n.localize("This change is large; only part of its diff is shown.")}</p>` : ""
-        }${onePath ? h`<p><a href="${self + query({view: split ? "split" : null})}">${ec.l10n.localize("Show every file")}</a></p>` : ""}<div class="smithy-review"><nav aria-label="Files" class="smithy-filetree"><ul class="card" id="SmithyFileList">${(found.fileList || []).map(
+        }${onePath ? h`<p><a href="${self + query({view: split ? "split" : null})}">${ec.l10n.localize("Show every file")}</a></p>` : ""}${c.signedIn && shell.capabilities.confirmed !== false ? h`<a class="smithy-btn sm-review-jump" href="#SmithyReview">Review changes</a>` : ""}<div class="smithy-review"><nav aria-label="Files" class="smithy-filetree"><ul class="card" id="SmithyFileList">${(found.fileList || []).map(
             (file, i) =>
                 h`<li class="wrap"><a href="${onePath && file.path !== onePath ? self + query({path: file.path, view: split ? "split" : null}) : ""}#file-${i + 1}" title="${file.path}"><span class="st st-${String(status(file)).toLowerCase()}" aria-hidden="true"></span>${file.path}</a> <small>${status(file)} +${Number(file.insertions) || 0} −${Number(file.deletions) || 0}${
                     threadCount(file) ? h` · ${threadCount(file)} ${threadCount(file) === 1 ? "thread" : "threads"}` : ""

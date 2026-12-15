@@ -74,9 +74,12 @@ function groupImport(shell, head, c, closed) {
     const tabPath = shell.root + "/-/settings/import"
     const cursor = param("cursor")
     const found = need("findGitHubImports", {siteId, groupId: g.groupId, limit: 20, ...(cursor ? {cursor} : {})})
+    const source = String(param("source") || "")
+    const slug = /^[\w-]+\/[\w.-]{1,100}$/.test(source) ? source.split("/")[1] : ""
     const repositories = (
-        maybe("findRepositories", {siteId, groupId: g.groupId, sort: "name", limit: 100})?.repositoryList || []
+        maybe("findRepositories", {siteId, groupId: g.groupId, sort: "name", limit: 100, ...(slug ? {query: slug} : {})})?.repositoryList || []
     ).filter(r => !r.mirror && !r.archived)
+    const selected = repositories.find(r => r.repositoryPath === source.toLowerCase())
     const f = formOf(c, "startGitHubImport")
     const startForm = h`${open(c, f, {title: "Import from GitHub", returnTo: tabPath})}${hidden("groupId", g.groupId)}${hidden(
         "operationId",
@@ -91,6 +94,7 @@ function groupImport(shell, head, c, closed) {
             pattern: "[A-Za-z0-9_.\\-]{1,100}/[A-Za-z0-9_.\\-]{1,100}",
             autocomplete: "off",
             placeholder: "owner/name",
+            value: selected ? source : "",
             hint: "Its owner and name, as in github.com/owner/name."
         }
     )}${input(f, "token", "GitHub token", {
@@ -106,7 +110,7 @@ function groupImport(shell, head, c, closed) {
         "Into",
         [["", "A new repository of this group"], ...repositories.map(r => [r.repositoryId, r.repositoryPath])],
         {
-            value: "",
+            value: selected?.repositoryId || "",
             hint: "A repository that has issues or merge requests of its own is refused: the import keeps GitHub's numbers."
         }
     )}${input(f, "slug", "Path of the new repository", {
@@ -138,7 +142,8 @@ function siteImports(siteId, c) {
     const cursor = param("cursor")
     const found = portal.attempt("findGitHubImports", {siteId, limit: 30, ...(cursor ? {cursor} : {})})
     if (found.error) fail()
-    return h`<h1>Imports</h1>${banner(c)}<p>Every import of this site. An import starts from a group's Settings, on its Import tab.</p><section class="card" id="SmithyImportList" aria-label="Imports">${importRows(
+    const sync = ec.resource.script("component://mr-pass/screen/Smithy/GitHubSync.js").panel(siteId, c.base)
+    return h`<h1>Imports</h1>${banner(c)}${sync || h`<p>Start an import from the Import tab in group settings.</p>`}<section class="card" id="SmithyImportList" aria-label="Imports">${importRows(
         c,
         found.result.importList || [],
         "No import yet."

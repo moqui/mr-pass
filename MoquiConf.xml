@@ -49,4 +49,9 @@
             <token-path pattern="/preview/{token}"/>
         </webapp>
     </webapp-list>
+    <screen-facade>
+        <screen location="component://webroot/screen/webroot.xml">
+            <subscreens-item name="assets" menu-include="false" location="component://mr-pass/screen/assets.xml"/>
+        </screen>
+    </screen-facade>
 </moqui-conf>

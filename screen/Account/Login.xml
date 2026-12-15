@@ -4,7 +4,12 @@
   <transition name="save">
     <actions>
       <script><![CDATA[
-        const saved=ec.resource.script('component://mr-pass/screen/Shared/View.js').save('Login',resolvedSiteId,ec.web.parameters)
+        // Login providers come from siteInfo at render time, outside the static form list in View.save.
+        const provider = smithyAccount && ec.web.parameters.formAction === 'startSso' &&
+            siteInfo.ssoFlows?.some(flow => flow.flowId === ec.web.parameters.authFlowId)
+        const saved = provider
+            ? ec.resource.script('component://mr-pass/service/pass/Account.js').call('startSso', ec.web.parameters, resolvedSiteId)
+            : ec.resource.script('component://mr-pass/screen/Shared/View.js').save('Login',resolvedSiteId,ec.web.parameters)
         if(saved.externalRedirect)return
         if(saved.redirectUrl){ec.web.response.sendRedirect(saved.redirectUrl);return}
         if(saved.secondFactorRequired){ec.web.response.sendRedirect(passBases.account+'/SecondFactor');return}
@@ -23,10 +28,19 @@
     ]]></script>
   </actions>
   <widgets>
-    <render-mode>
-      <text type="html" location="component://mr-pass/screen/Shared/Page.html.fancy"/>
-    </render-mode>
-    <section name="PassLoginStartSessionSection" condition="view.forms.some(form =&gt; form.op === 'startSession')">
+    <section name="SmithyLogin" condition="smithyAccount">
+      <widgets>
+        <render-mode>
+          <text type="html" location="component://mr-pass/screen/Account/SmithyAuth.html.fancy"/>
+        </render-mode>
+      </widgets>
+      <fail-widgets>
+        <render-mode>
+          <text type="html" location="component://mr-pass/screen/Shared/Page.html.fancy"/>
+        </render-mode>
+      </fail-widgets>
+    </section>
+    <section name="PassLoginStartSessionSection" condition="!smithyAccount &amp;&amp; view.forms.some(form =&gt; form.op === 'startSession')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassLoginStartSession" action="${publicPath}/save"><h2>Sign in</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>
@@ -98,7 +112,7 @@
         </render-mode>
       </widgets>
     </section>
-    <section name="PassLoginRequestRecoverySection" condition="view.forms.some(form =&gt; form.op === 'requestRecovery')">
+    <section name="PassLoginRequestRecoverySection" condition="!smithyAccount &amp;&amp; view.forms.some(form =&gt; form.op === 'requestRecovery')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassLoginRequestRecovery" action="${publicPath}/save"><h2>${ec.l10n.localize('Send recovery instructions')}</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>
@@ -165,7 +179,7 @@
         </render-mode>
       </widgets>
     </section>
-    <section name="PassLoginStartSsoSection" condition="view.forms.some(form =&gt; form.op === 'startSso')">
+    <section name="PassLoginStartSsoSection" condition="!smithyAccount &amp;&amp; view.forms.some(form =&gt; form.op === 'startSso')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassLoginStartSso" action="${publicPath}/save"><h2>${ec.l10n.localize('Sign in with your provider')}</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>

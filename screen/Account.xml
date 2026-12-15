@@ -1,8 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd" require-authentication="false" default-menu-title="Account">
+  <always-actions>
+    <script><![CDATA[
+        // Keep shared account pages unchanged for visitors returning to another mounted app.
+        const mounts = siteInfo.mounts || []
+        const back = String(ec.web.parameters.returnTo || ec.web.sessionAttributes.passReturnTo || '').split(/[?#]/)[0]
+        const source = mounts.filter(m => back === m.pathPrefix || back.startsWith((m.pathPrefix === '/' ? '' : m.pathPrefix) + '/'))
+            .sort((a, b) => b.pathPrefix.length - a.pathPrefix.length)[0]?.app
+        smithyAccount = passApp === 'account' && mounts.some(m => m.app === 'smithy') &&
+            (!source || source === 'smithy' || source === 'account' || publicPath === passBases.account + '/GitAccess')
+    ]]></script>
+  </always-actions>
   <subscreens default-item="Login"/>
   <widgets>
+    <render-mode>
+      <text type="html" location="component://mr-pass/screen/Account/SmithyAccount.html.fancy"/>
+    </render-mode>
     <subscreens-active/>
+    <render-mode>
+      <text type="html"><![CDATA[<#if smithyAccount></div></div></#if>]]></text>
+    </render-mode>
   </widgets>
 </screen>

@@ -21,10 +21,19 @@
     ]]></script>
   </actions>
   <widgets>
-    <render-mode>
-      <text type="html" location="component://mr-pass/screen/Shared/Page.html.fancy"/>
-    </render-mode>
-    <section name="PassRegisterBeginRegistrationSection" condition="view.forms.some(form =&gt; form.op === 'beginRegistration')">
+    <section name="SmithyRegister" condition="smithyAccount">
+      <widgets>
+        <render-mode>
+          <text type="html" location="component://mr-pass/screen/Account/SmithyAuth.html.fancy"/>
+        </render-mode>
+      </widgets>
+      <fail-widgets>
+        <render-mode>
+          <text type="html" location="component://mr-pass/screen/Shared/Page.html.fancy"/>
+        </render-mode>
+      </fail-widgets>
+    </section>
+    <section name="PassRegisterBeginRegistrationSection" condition="!smithyAccount &amp;&amp; view.forms.some(form =&gt; form.op === 'beginRegistration')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassRegisterBeginRegistration" action="${publicPath}/save"><h2>${ec.l10n.localize('Send verification')}</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>
@@ -96,7 +105,7 @@
         </render-mode>
       </widgets>
     </section>
-    <section name="PassRegisterVerifyRegistrationSection" condition="view.forms.some(form =&gt; form.op === 'verifyRegistration')">
+    <section name="PassRegisterVerifyRegistrationSection" condition="!smithyAccount &amp;&amp; view.forms.some(form =&gt; form.op === 'verifyRegistration')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassRegisterVerifyRegistration" action="${publicPath}/save"><h2>${ec.l10n.localize('Verify address')}</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>
@@ -163,7 +172,7 @@
         </render-mode>
       </widgets>
     </section>
-    <section name="PassRegisterJoinSiteSection" condition="view.forms.some(form =&gt; form.op === 'joinSite')">
+    <section name="PassRegisterJoinSiteSection" condition="!smithyAccount &amp;&amp; view.forms.some(form =&gt; form.op === 'joinSite')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassRegisterJoinSite" action="${publicPath}/save"><h2>${ec.l10n.localize('Join this site')}</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>
