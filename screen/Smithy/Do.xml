@@ -9,6 +9,13 @@
 <screen xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-xml-screen.xsd"
         require-authentication="false" default-menu-title="Do">
+  <!-- A separate write-only inbox. It accepts no browser session or ambient authority. -->
+  <transition name="submitReport" method="post">
+    <actions>
+      <script>ec.resource.script('component://mr-pass/screen/Smithy/AnonymousReports.js').submit(resolvedSiteId)</script>
+    </actions>
+    <default-response type="none"/>
+  </transition>
   <transition name="requestGroup" method="post">
     <actions>
       <script>ec.resource.script('component://mr-pass/screen/Smithy/SmithyForms.js').run('requestGroup',resolvedSiteId,passBases)</script>

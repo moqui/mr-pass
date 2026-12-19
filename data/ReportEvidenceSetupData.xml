@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
+<entity-facade-xml type="seed-initial">
+    <moqui.service.job.ServiceJob jobName="expire_ReportEvidence_hourly" description="Delete expired coded report evidence"
+        serviceName="pass.ReportEvidenceServices.expire#ReportEvidence" cronExpression="0 19 * * * ?" paused="N" errorHistoryOnly="Y"/>
+</entity-facade-xml>
