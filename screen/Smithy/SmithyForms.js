@@ -141,7 +141,6 @@ const visibilities = ceiling => {
     const at = VISIBILITY.findIndex(([value]) => value === ceiling)
     return VISIBILITY.slice(at < 0 ? 0 : at)
 }
-const artifactKinds = [["code", "Code"], ["model", "Model"], ["dataset", "Dataset"]]
 const visibilityText = value =>
     ({public: "anyone, signed in or not", members: "every member of this site", private: "only those given a role"})[value] ||
     value
@@ -291,9 +290,7 @@ function newRepository(siteId, bases, siteInfo, self) {
             pattern: "[a-z0-9_][a-z0-9_.\\-]{0,99}",
             autocomplete: "off",
             hint: "Use lowercase letters, numbers, underscores, hyphens and dots. This path appears in the clone URL."
-        })}${input(f, "name", "Display name", {maxlength: 255})}${textarea(f, "description", "Description", {maxlength: 255})}</fieldset><fieldset><legend>Configuration</legend>${select(f, "artifactKind", "Repository type", artifactKinds, {
-            value: "code", hint: "Start with a README to include a model or dataset card template."
-        })}${select(
+        })}${input(f, "name", "Display name", {maxlength: 255})}${textarea(f, "description", "Description", {maxlength: 255})}</fieldset><fieldset><legend>Configuration</legend>${select(
             f,
             "visibility",
             "Visibility",
@@ -309,19 +306,40 @@ function newRepository(siteId, bases, siteInfo, self) {
 /* Whose limits getQuotaUsage answers: a group's path or an account's handle. */
 const ownerText = owner =>
     owner && typeof owner === "object" ? owner.groupPath || (owner.handle ? "@" + owner.handle : "") : owner || ""
-/* What a quota page shows of getQuotaUsage: each limit beside its use. */
+/* A missing reading is distinct from zero. The repository limit applies to the largest repository. */
 function quotaTable(found) {
     const limits = found.limits || {}
     const usage = found.usage || {}
-    const row = (label, key, format) =>
-        limits[key] == null && usage[key] == null
-            ? ""
-            : h`<tr><th scope="row">${label}</th><td>${usage[key] == null ? "" : format(usage[key])}</td><td>${limits[key] == null ? "No limit" : format(limits[key])}</td></tr>`
-    return h`<div class="card table-wrap"><table class="lines" id="SmithyQuota"><thead><tr><th scope="col">${ownerText(found.owner)}</th><th scope="col">Used</th><th scope="col">Limit</th></tr></thead><tbody>${row(
-        "Repositories",
-        "repositories",
-        String
-    )}${row("Repository size", "repositoryBytes", sizeText)}${row("Git LFS", "lfsBytes", sizeText)}${row("Runner minutes this month", "runnerMinutes", String)}</tbody></table></div>`
+    const bytes = n => n == null ? "Unavailable" : sizeText(n)
+    const row = (label, key, format) => {
+        const used = usage[key]
+        const limit = limits[key]
+        const percent = used != null && limit > 0 ? Math.floor(100 * used / limit) : null
+        const state = limit == null || used == null ? "" : limit === 0 ? "Disabled" : used >= limit ? "Limit reached" : percent >= 80 ? "Near limit" : ""
+        return h`<tr><th scope="row">${label}</th><td>${used == null ? "Unavailable" : format(used)}</td>
+            <td>${limit == null ? "No limit" : format(limit)}</td>
+            <td>${percent == null ? "—" : h`<progress aria-label="${label}" max="100" value="${Math.min(percent, 100)}"></progress> ${percent}%`}
+            ${state ? h`<strong class="smithy-chip">${state}</strong>` : ""}</td></tr>`
+    }
+    const repos = found.repositoryList || []
+    return h`<section id="SmithyUsage"><h2>Usage and limits</h2>
+        <div class="card table-wrap" tabindex="0" role="region" aria-label="Resource usage"><table class="lines" id="SmithyQuota">
+        <thead><tr><th scope="col">${ownerText(found.owner) || "Resource"}</th><th scope="col">Used</th><th scope="col">Limit</th><th scope="col">Usage</th></tr></thead>
+        <tbody>${row("Repositories", "repositories", String)}${row("Largest repository", "repositoryBytes", sizeText)}${row("Git LFS", "lfsBytes", sizeText)}${row("Runner minutes this month", "runnerMinutes", String)}</tbody></table></div>
+        ${found.owner?.kind === "group" ? h`<p class="smithy-quiet">Runner minutes cover the top-level group and its subgroups.</p>` : ""}
+        ${repos.length ? h`<h3>Repository storage</h3>
+            ${usage.repositories > repos.length ? h`<p>Showing ${repos.length} of ${usage.repositories} repositories.</p>` : ""}
+            <div class="card table-wrap" tabindex="0" role="region" aria-label="Repository storage"><table class="lines">
+            <thead><tr><th scope="col">Repository</th><th scope="col">Git</th><th scope="col">Git LFS</th></tr></thead>
+            <tbody>${repos.map(r => h`<tr><th scope="row" class="wrap">${r.repositoryPath}</th><td>${bytes(r.storedBytes)}</td><td>${bytes(r.lfsBytes)}</td></tr>`)}</tbody></table></div>` : ""}
+        </section>`
+}
+const budgetPanel = (siteId, base, reading) =>
+    ec.resource.script("component://mr-pass/screen/Smithy/SmithyBudget.js").panel(siteId, base, reading)
+function accountUsage(siteId, siteInfo, bases) {
+    if (!siteInfo.authenticated) fail()
+    const found = need("getQuotaUsage", {siteId})
+    return {html: h`<h1>Personal usage</h1>${budgetPanel(siteId, bases.smithy || "", found)}${quotaTable(found)}`.html}
 }
 /* SiteSettings (design §11): who may create, the kind of a new repository, the default quotas and (DG5) when an outside
  * pipeline run waits for approval; the group requests and
@@ -568,7 +586,7 @@ function groupSettings(shell, bases, siteInfo, self, tab) {
     if (current === "quota") {
         const found = portal.attempt("getQuotaUsage", {siteId: shell.siteId, groupId: g.groupId})
         return {
-            html: h`${head}${found.error ? h`<p role="alert" class="error">${found.error.message}</p>` : quotaTable(found.result)}${
+            html: h`${head}${found.error ? h`<p role="alert" class="error">${found.error.message}</p>` : [budgetPanel(shell.siteId, c.base, found.result), quotaTable(found.result)]}${
                 siteInfo.capabilities?.canManageSite
                     ? h`<p><a href="${c.base}/-/site/quotas${query({of: g.groupPath})}">Change these limits</a></p>`
                     : h`<p>An operator of the site sets these limits.</p>`
@@ -1020,9 +1038,7 @@ function repositorySettings(shell, bases, siteInfo, self, tab) {
     const features = r.features || {}
     const defaultBranch = r.defaultBranch || ""
     return page(
-        h`${open(c, f, {title: "General"})}${common}${revision}${select(f, "artifactKind", "Repository type", artifactKinds, {
-            value: r.artifactKind || "code", hint: "Changes the directory and landing page. Files and clone URLs stay the same."
-        })}${input(f, "name", "Name", {value: r.name, required: true, maxlength: 255})}${textarea(
+        h`${open(c, f, {title: "General"})}${common}${revision}${input(f, "name", "Name", {value: r.name, required: true, maxlength: 255})}${textarea(
             f,
             "description",
             "Description",
@@ -1301,14 +1317,13 @@ const DO = {
     leaveGroup: {fields: ["groupId"], notice: () => "You left the group."},
     createRepository: {
         fields: ["groupId", "slug", "name", "description", "visibility", "operationId"],
-        optional: ["artifactKind"],
         flags: ["withReadme"],
         done: repositoryPage,
         notice: result => "The repository " + result.repositoryPath + " was created."
     },
     updateRepository: {
         fields: ["repositoryId", "name", "description", "defaultBranch", "docsPath"],
-        optional: ["defaultMergeMethod", "artifactKind"],
+        optional: ["defaultMergeMethod"],
         flags: ["issuesEnabled", "mergeRequestsEnabled", "pipelinesEnabled", "forumEnabled", "docsEnabled"],
         // DG12: the pin, posted only by the form of an Owner of the group (empty: not pinned)
         numbers: ["expectedRevision", "pinnedSequence"],
@@ -2253,6 +2268,8 @@ function preview(siteId, back) {
     site,
     groupMembers,
     groupSettings,
+    accountUsage,
+    quotaTable,
     settingsAccess,
     repositorySettings,
     refForms,

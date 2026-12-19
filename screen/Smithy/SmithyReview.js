@@ -84,8 +84,8 @@ function sourceOf(c, shell, m) {
 }
 
 /* The filters of a MergeRequests list, from the request: what findMergeRequests takes, and what a link of the page carries. */
-function filtersOf() {
-    const state = ["merged", "closed", "draft"].includes(param("state")) ? param("state") : "open"
+function filtersOf(group) {
+    const state = ["merged", "closed", "draft", ...(group ? ["pending"] : []), ...(group && param("reviewer") ? ["requested"] : [])].includes(param("state")) ? param("state") : "open"
     const handle = name =>
         String(param(name) || "")
             .replace(/^@/, "")
@@ -108,40 +108,56 @@ function filtersOf() {
 /* MergeRequests (design §9 MergeRequests): a repository's merge requests, open, merged or closed with their counts, filtered
  * by author, reviewer, target branch, draft and text, by cursor. */
 function mergeRequests(shell, bases, siteInfo, self) {
-    requireMergeRequests(shell)
+    const group = shell.repository ? null : shell.group
+    if (!group) requireMergeRequests(shell)
     const c = contextOf(bases, siteInfo, self, shell.flash)
-    const ru = urlsOf(c.base, shell.repository.repositoryPath)
-    const filters = filtersOf()
+    const ru = urlsOf(c.base, group ? group.groupPath : shell.repository.repositoryPath)
+    const filters = filtersOf(group)
     const s = filters.shown
-    const found = need("findMergeRequests", {siteId: shell.siteId, repositoryId: shell.repository.repositoryId, ...filters.input})
+    const scope = group ? {groupId: group.groupId} : {repositoryId: shell.repository.repositoryId}
+    const found = need("findMergeRequests", {siteId: shell.siteId, ...scope, ...filters.input})
     const counts = found.counts || {}
     const tab = (state, label, count) =>
-        h`<a href="${filters.link(ru.list, {state: state === "open" ? null : state, cursor: null})}"${attributes({"aria-current": s.state === state || (state === "open" && s.state === "draft") ? "page" : null})}>${label}${
+        h`<a href="${filters.link(ru.list, {state: state === "open" ? null : state, cursor: null})}"${attributes({"aria-current": s.state === state || (state === "open" && ["draft", "requested", "pending"].includes(s.state)) ? "page" : null})}>${label}${
             count == null ? "" : h` <small>${count}</small>`
         }</a>`
-    const rows = (found.mergeRequestList || []).map(m => {
+    const rows = (found.mergeRequestList || []).map((m, index) => {
+        const target = group ? urlsOf(c.base, m.repositoryPath) : ru
+        const repoShell = group ? {repository: {repositoryPath: m.repositoryPath}} : shell
         const agreement = AGREEMENT_TEXT[m.agreementState]
-        return h`<article class="card smithy-row" id="SmithyMergeRequest_${m.mergeRequestNum}"><h3 class="wrap"><a href="${ru.one(m.mergeRequestNum)}">${m.title}</a> <small>!${m.mergeRequestNum}</small>${
+        return h`<article class="card smithy-row" id="SmithyMergeRequest_${group ? index + 1 : m.mergeRequestNum}">${group ? h`<a class="smithy-quiet wrap" href="${target.u.root}">${m.repositoryPath}</a>` : ""}<h3 class="wrap"><a href="${target.one(m.mergeRequestNum)}">${m.title}</a> <small>!${m.mergeRequestNum}</small>${
             m.state === "draft" ? h` <small class="smithy-chip">Draft</small>` : ""
-        }${m.pending ? h` <small class="smithy-chip">Waiting for review</small>` : ""}</h3><p class="wrap"><small>${STATES[m.state] || m.state} · ${sourceOf(c, shell, m)} → ${m.targetRef} · opened ${dateText(m.createdAt)}${
+        }${m.pending ? h` <small class="smithy-chip">Waiting for review</small>` : ""}</h3><p class="wrap"><small>${STATES[m.state] || m.state} · ${sourceOf(c, repoShell, m)} → ${m.targetRef} · opened ${dateText(m.createdAt)}${
             m.author?.handle ? " by @" + m.author.handle : ""
         }${m.checkState ? " · checks " + checkText(m.checkState) : ""} · ${Number(m.approvalCount) || 0} ${Number(m.approvalCount) === 1 ? "approval" : "approvals"}${
             agreement ? " · " + agreement : ""
         } · ${Number(m.commentCount) || 0} ${Number(m.commentCount) === 1 ? "comment" : "comments"}</small></p></article>`
     })
+    const handle = siteInfo.profile?.handle
+    const heading = group
+        ? h`<h2>Reviews</h2><p class="smithy-quiet">Across this group and its subgroups.</p>
+            ${handle ? h`<nav class="sm-directory-nav" aria-label="My reviews">
+                <a href="${ru.list}">All open</a>
+                <a href="${ru.list + query({reviewer: handle, state: "requested"})}">Needs my review</a>
+                <a href="${ru.list + query({reviewer: handle})}">Assigned to me</a>
+                <a href="${ru.list + query({state: "pending"})}">Waiting for checks</a>
+                <a href="${ru.list + query({author: handle})}">Authored by me</a>
+                <a href="${ru.list + query({author: handle, state: "draft"})}">My drafts</a></nav>` : ""}`
+        : h`<h2>Merge requests</h2><p id="SmithyNewMergeRequestLink"><a href="${ru.fresh}">${ec.l10n.localize("New merge request")}</a></p>`
     return {
-        html: h`<h2>Merge requests</h2><p id="SmithyNewMergeRequestLink"><a href="${ru.fresh}">${ec.l10n.localize("New merge request")}</a></p><nav aria-label="Merge request states" class="card smithy-tabs" id="SmithyMergeRequestStates">${tab("open", "Open", counts.open)}${tab("merged", "Merged", counts.merged)}${tab("closed", "Closed", counts.closed)}</nav><form method="get" action="${ru.list}" class="card" role="search" id="SmithyMergeRequestFind"><label>Search <input type="search" name="q" value="${s.q}" maxlength="200" placeholder="Search merge requests"></label><details class="sm-filters"${attributes({open: !!(s.author || s.reviewer || s.target || s.state === "draft")})}><summary class="smithy-btn">Filters</summary><div><label>Author <input name="author" value="${s.author}" maxlength="39" placeholder="handle"></label><label>Reviewer <input name="reviewer" value="${s.reviewer}" maxlength="39" placeholder="handle"></label><label>Target branch <input name="target" value="${s.target}" maxlength="250"></label>${select(
+        html: h`${heading}<nav aria-label="Merge request states" class="card smithy-tabs" id="SmithyMergeRequestStates">${tab("open", "Open", counts.open)}${tab("merged", "Merged", counts.merged)}${tab("closed", "Closed", counts.closed)}</nav><form method="get" action="${ru.list}" class="card" role="search" id="SmithyMergeRequestFind"><label>Search <input type="search" name="q" value="${s.q}" maxlength="200" placeholder="Search merge requests"></label><details class="sm-filters"${attributes({open: !!(s.author || s.reviewer || s.target || ["draft", "requested", "pending"].includes(s.state))})}><summary class="smithy-btn">Filters</summary><div><label>Author <input name="author" value="${s.author}" maxlength="39" placeholder="handle"></label><label>Reviewer <input name="reviewer" value="${s.reviewer}" maxlength="39" placeholder="handle"></label><label>Target branch <input name="target" value="${s.target}" maxlength="250"></label>${select(
             formOf(c, ""),
             "state",
             "Show",
             [
                 ["open", "Open"],
                 ["draft", "Drafts only"],
+                ...(group ? [["pending", "Waiting for checks"], ...(s.reviewer ? [["requested", "Review requested"]] : [])] : []),
                 ["merged", "Merged"],
                 ["closed", "Closed"]
             ],
             {value: s.state}
-        )}</div></details><p><button>Show</button></p>${s.q || s.author || s.reviewer || s.target || s.state === "draft" ? h`<a href="${ru.list + (s.state === "closed" || s.state === "merged" ? "?state=" + s.state : "")}">Clear filters</a>` : ""}</form><section id="SmithyMergeRequestList" aria-label="Merge requests">${
+        )}</div></details><p><button>Show</button></p>${s.q || s.author || s.reviewer || s.target || ["draft", "requested", "pending"].includes(s.state) ? h`<a href="${ru.list + (s.state === "closed" || s.state === "merged" ? "?state=" + s.state : "")}">Clear filters</a>` : ""}</form><section id="SmithyMergeRequestList" aria-label="Merge requests">${
             rows.length ? rows : h`<p class="card">No merge requests to show.</p>`
         }</section>${found.nextCursor ? h`<p><a href="${filters.link(ru.list, {cursor: found.nextCursor})}" id="SmithyMergeRequestsMore">More merge requests</a></p>` : ""}`
             .html

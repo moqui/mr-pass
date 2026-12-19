@@ -108,12 +108,6 @@ main form[role=search] label, #SmithyRepositoryFind label { font-size: .8rem; }
 .sm-directory-nav { border-bottom: 1px solid var(--line); gap: .25rem; margin-bottom: 1.2rem; }
 .sm-directory-nav a { padding: .55rem .8rem; color: var(--ink); border-bottom: 2px solid transparent; }
 .sm-directory-nav a[aria-current] { font-weight: 650; border-color: var(--sm-accent); }
-#SmithyExploreFind { display: flex; align-items: end; gap: .65rem; }
-#SmithyExploreFind label { flex: 1; min-width: 0; }
-#SmithyExploreFind input { width: 100%; }
-#SmithyCard .smithy-chip { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
-[aria-label="Dataset rows"] { max-width: 100%; overflow-x: auto; }
-[aria-label="Dataset rows"] :is(th, td) { max-width: 23rem; overflow-wrap: anywhere; white-space: pre-wrap; }
 .sm-directory h2 { margin-top: 0; }
 .sm-directory section { min-width: 0; margin-bottom: 1.25rem; }
 @media (min-width: 55rem) {
@@ -815,4 +809,48 @@ main:has(#Smithy_createRepository, #Smithy_createSubgroup, #Smithy_requestGroup)
 .pass-brand img.smithy-mark { height: 2.75rem; max-height: 2.75rem; width: auto; }
 @media (prefers-color-scheme: dark) {
   .smithy-mark, .smithy-auth-mark img[src$="/smithy-pour.png"] { filter: drop-shadow(0 0 1px #f6f8fac9); }
+}
+
+
+.sm-result-title { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+.sm-result-title small { color: var(--muted); font-size: .8rem; font-weight: 450; }
+.sm-result { display: grid; grid-template-columns: 2.35rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; }
+.sm-result .sm-activity { text-align: end; max-width: 11rem; }
+.sm-kind {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: .6rem;
+  font: 650 1rem/1 monospace;
+  background: var(--mint);
+  color: var(--link);
+}
+#SmithyQuota progress { width: min(8rem, 18vw); accent-color: var(--sm-primary); vertical-align: middle; }
+#SmithyUsage .table-wrap { overflow-x: auto; max-width: 100%; }
+#SmithyUsage .smithy-chip { background: #ffecbf; color: #733b00; }
+@media (max-width: 42rem) {
+  .sm-result { grid-template-columns: 2.35rem minmax(0, 1fr); gap: .25rem .65rem; }
+  .sm-result .sm-activity { grid-column: 2; text-align: start; max-width: none; }
+  #SmithyExploreFind { flex-wrap: wrap; }
+  #SmithyExploreFind label { flex-basis: 10rem; }
+}
+.sm-aide { padding: .5rem; }
+.sm-aide summary { cursor: pointer; font-weight: 600; }
+.sm-aide input { width: 100%; }
+#SmithyBudget .smithy-inline {
+  display: flex; align-items: end; flex-wrap: wrap; gap: .65rem;
+}
+#SmithyBudget label { min-width: 0; flex: 1 1 9rem; }
+#SmithyBudget input { width: 100%; }
+#SmithyUsage td { white-space: nowrap; }
+#SmithyUsage th { overflow-wrap: normal; }
+@media (max-width: 42rem) {
+  #SmithyQuota, #SmithyQuota tbody { display: block; }
+  #SmithyQuota thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #SmithyQuota tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding: .45rem 0; }
+  #SmithyQuota tbody th, #SmithyQuota td:last-child { grid-column: 1 / -1; }
+  #SmithyQuota td:nth-child(2)::before { content: "Used "; color: var(--muted); }
+  #SmithyQuota td:nth-child(3)::before { content: "Limit "; color: var(--muted); }
+  #SmithyQuota progress { width: 43%; }
 }

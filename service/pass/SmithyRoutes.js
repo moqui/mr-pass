@@ -39,6 +39,8 @@ const REPOSITORY_TABS = [
 const BUILT = [
     "/Smithy/Home",
     "/Smithy/Explore",
+    "/Smithy/Usage",
+    "/Smithy/GroupDetail/MergeRequests",
     "/Smithy/New/Group",
     "/Smithy/New/Repository",
     "/Smithy/Site",
@@ -178,6 +180,7 @@ function fixed(parts) {
         return page("/Smithy/Site", tab ? {tab} : {})
     }
     // the Search page is under -/ (the user's call): the framework's /search proxy takes /search on every host
+    if (second === "usage") return exact(2, "/Smithy/Usage")
     if (second === "search") return exact(2, "/Smithy/Search")
     if (second === "do") return page("/Smithy/Do/" + one(rest, DO_NAME))
     // DG6: the link of a held report's reply (design §12.4), a page of Do that writes nothing
@@ -279,6 +282,7 @@ function groupSection(section, parameters) {
     if (!section.length) return page("/Smithy/GroupDetail/Overview", parameters)
     if (word === "repositories") return exact("/Smithy/GroupDetail/Repositories")
     if (word === "issues") return exact("/Smithy/GroupDetail/Issues")
+    if (word === "merge-requests") return exact("/Smithy/GroupDetail/MergeRequests")
     if (word === "members") return exact("/Smithy/GroupDetail/Members")
     if (word === "releases") return exact("/Smithy/GroupDetail/Releases")
     if (word === "addons.xml") return exact("/Smithy/GroupDetail/addons")

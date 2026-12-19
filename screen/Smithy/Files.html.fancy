@@ -10,19 +10,6 @@ git push -u origin ${smithyRepository.repository.defaultBranch || 'main'}</pre><
 git push -u origin --all
 git push origin --tags</pre></#list></section>
 <#if smithyRepository.reportHref><p class="smithy-quiet"><a href="${smithyRepository.reportHref}" id="SmithyReport">${ec.l10n.localize("Report this repository")}</a><#if smithyRepository.hideHref> · <a href="${smithyRepository.hideHref}" id="SmithyHideLink">${smithyRepository.hidden ? 'Show it again' : 'Hide it'}</a></#if></p></#if>
-<#elseif view.card>
-<div class="smithy-files"><div>
-<article class="wrap smithy-readme" id="SmithyCard"><h2>${view.card.title}</h2>
-<#list view.card.metadata as entry><p><strong>${entry.label}</strong> <#list entry.values as value><span class="smithy-chip">${value}</span> </#list></p></#list>
-<#if view.readme><div class="b">${raw(view.card.html)}</div>
-<#else><p>Add a README.md to describe this repository, its license and its limitations.</p></#if></article>
-</div><aside class="smithy-about" aria-label="Artifact files">
-<h2>Files at this revision</h2>
-<p><a class="smithy-btn" href="${view.card.filesHref}">Browse files</a></p>
-<#if view.card.revision><p class="wrap"><code>${view.card.revision}</code></p></#if>
-<#list view.card.artifacts as file><p class="wrap"><a href="${file.href}">${file.name}</a> <small>${file.size}</small></p></#list>
-<#if !view.card.artifacts.length><p>No matching files on this page. Browse files to check subdirectories and other formats.</p></#if>
-</aside></div>
 <#else><div class="smithy-files"><div>
 <div class="smithy-toolbar">
 <details class="smithy-menu" name="smithy-menu" id="SmithyRefMenu"><summary class="smithy-btn" aria-label="${ec.resource.expand("Branch or tag: ${view.ref}", "")}">${view.ref}</summary><div class="smithy-pop"><form method="get" action="${view.pickerAction}" id="SmithyRefPicker"><label>Branch or tag <select name="ref"><#if !view.choices.branches.includes(view.ref) && !view.choices.tags.includes(view.ref)><option value="${view.ref}" selected>${view.ref}</option></#if><optgroup label="Branches"><#list view.choices.branches as name><option value="${name}"<#if name == view.ref> selected</#if>>${name}</option></#list></optgroup><#if view.choices.tags.length><optgroup label="Tags"><#list view.choices.tags as name><option value="${name}"<#if name == view.ref && !view.choices.branches.includes(name)> selected</#if>>${name}</option></#list></optgroup></#if></select></label><input type="hidden" name="path" value="${view.path}"><button>Go</button></form><span class="h">Branches</span><#list view.choices.branches as name><a href="${view.pickerAction}?ref=${encodeURIComponent(name)}&amp;path=${encodeURIComponent(view.path)}"<#if name == view.ref> aria-current="true"</#if>>${name == view.ref ? '✓ ' : ''}${name}</a></#list><#if view.choices.tags.length><span class="h">Tags</span><#list view.choices.tags as name><a href="${view.pickerAction}?ref=${encodeURIComponent(name)}&amp;path=${encodeURIComponent(view.path)}"<#if name == view.ref && !view.choices.branches.includes(name)> aria-current="true"</#if>>${name == view.ref && !view.choices.branches.includes(name) ? '✓ ' : ''}${name}</a></#list></#if>
@@ -36,7 +23,13 @@ git push origin --tags</pre></#list></section>
 <button>Go</button></form></div></details>
 <#if view.newFileHref><details name="smithy-menu" class="smithy-menu"><summary class="smithy-btn">Add file</summary><div class="smithy-pop r" id="SmithyFileActions"><a href="${view.newFileHref}">New file</a><a href="${view.uploadHref}">${ec.l10n.localize("Upload a file")}</a></div></details></#if>
 <#if smithyRepository.cloneUrls.length || view.archives><details name="smithy-menu" class="smithy-menu sm-code-menu"><summary class="smithy-btn">Code</summary><div class="smithy-pop r">
-<#if smithyRepository.cloneUrls.length><span class="h">Clone</span><div class="smithy-clone" id="SmithyClone" role="group" aria-label="${ec.l10n.localize("Clone address")}"><#list smithyRepository.cloneUrls as clone><input type="radio" name="smithyClone" class="r${clone_index}" id="SmithyClone_${clone_index}"<#if !clone_index> checked</#if>><label for="SmithyClone_${clone_index}">${clone.label}</label></#list><#list smithyRepository.cloneUrls as clone><input type="text" class="u u${clone_index}" readonly value="${clone.url}" aria-label="${ec.resource.expand("${clone.label} clone address", "", {clone: clone})}"></#list></div></#if>
+<#if smithyRepository.cloneUrls.length><span class="h">Clone</span><div class="smithy-clone" id="SmithyClone" role="group" aria-label="${ec.l10n.localize("Clone address")}"><#list smithyRepository.cloneUrls as clone><input type="radio" name="smithyClone" class="r${clone_index}" id="SmithyClone_${clone_index}"<#if !clone_index> checked</#if>><label for="SmithyClone_${clone_index}">${clone.label}</label></#list><#list smithyRepository.cloneUrls as clone><input type="text" class="u u${clone_index}" readonly value="${clone.url}" aria-label="${ec.resource.expand("${clone.label} clone address", "", {clone: clone})}"></#list></div>
+<#if view.checkoutRevision>
+<details class="sm-aide"><summary>Use Dev AIDE</summary>
+<p>In Dev AIDE, open Repositories. Select an existing checkout or use Clone a URL with the address above.</p>
+<p>Check this commit before opening Workspace.</p>
+<input readonly aria-label="Checkout commit" value="${view.checkoutRevision}">
+</details></#if></#if>
 <#if view.archives><div id="SmithyArchives"><span class="h">${ec.resource.expand("Download ${view.ref}", "")}</span><#list view.archives as archive><a href="${archive.href}" rel="nofollow">${archive.label}</a></#list></div></#if>
 <#if smithyRepository.capabilities.signedIn><a href="${passBases.account}/GitAccess">${ec.l10n.localize("Git access: SSH keys and tokens")}</a></#if></div></details></#if>
 <#if !view.lastCommit><a href="${view.historyHref}">History</a></#if>

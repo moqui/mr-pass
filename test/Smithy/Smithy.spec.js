@@ -658,6 +658,8 @@ feature("Files shows the tree at a branch with a slash, links by the ref's name,
         // the shell: breadcrumb, clone addresses, tabs
         html.includes('<a href="/code/pass-smg">pass-smg</a>')
         html.includes('id="SmithyClone"')
+        html.includes('aria-label="Checkout commit"')
+        !html.includes("checked<details")
         html.includes("/git/pass-smg/web.git")
         html.includes('<a href="/code/pass-smg/web" aria-current="page">Files</a>')
         html.includes('<a href="/code/pass-smg/web/-/commits">Commits</a>')
@@ -1186,8 +1188,8 @@ feature("a form's post answers 303: to its page after a write, back to the form 
         unasked.location === "/code/"
         unasked.flash.error.message === "Confirm this change on its own page first."
         // DG6's heldReport alone is a GET: the page of a held report's link, which writes nothing
-        transitions === 99
-        posts === 98
+        transitions === 100
+        posts === 99
         forms === 97
         optOut === false
     }

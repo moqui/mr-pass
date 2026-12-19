@@ -753,3 +753,36 @@ feature("pipeline page rules: the log's JSON is no-store and Not Found with pipe
         runners.includes('<input type="hidden" name="groupId" value="')
     }
 })
+feature("group reviews link to the target repository and omit repository-only actions", {
+    when() {
+        const page = fixtures().render(SITE, HOST, "/code/pass-smr/-/merge-requests", "Smithy/GroupDetail/MergeRequests", {
+            groupId: s.group, namePath: "pass-smr"
+        })
+        return {html: page.html, errors: page.errors, cache: page.header("Cache-Control")}
+    },
+    then({html, errors, cache}) {
+        errors.length == 0
+        cache == "no-store"
+        html.includes("pass-smr/review")
+        html.includes("Waiting for checks")
+        html.includes(R + "/-/merge-requests/")
+        !html.includes('id="SmithyNewMergeRequestLink"')
+    }
+})
+feature("a group reader cannot set a group usage warning or inspect the owner report", {
+    when() {
+        const f = fixtures()
+        return as(VIEWER, () => ({
+            page: f.render(SITE, HOST, "/code/pass-smr/-/settings/quota", "Smithy/GroupDetail/Settings", {
+                groupId: s.group, namePath: "pass-smr", tab: "quota"
+            }),
+            save: f.post(SITE, HOST, "saveBudget", {groupId: s.group, minutes: "100", warning: "90"})
+        }))
+    },
+    then({page, save}) {
+        !page.html.includes('id="SmithyBudget"')
+        !page.html.includes('id="SmithyQuota"')
+        save.status != 303
+        save.errors.length > 0
+    }
+})

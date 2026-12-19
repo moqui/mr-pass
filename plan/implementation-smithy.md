@@ -557,31 +557,3 @@ Dogfood's DG14 (Dec 4, 2026): the walks of what DG1 to DG13 built, and the confi
 | Moderation pages | `test/Smithy/Smithy.spec.js` renders each of the scope's moderation pages once: the queue, a review, a member, the log, Report and Hide. |
 | Old paths under the mount | `service/pass/SmithyRoutes.js` `route` asks `resolveSmithyPath` in a transaction of its own, so a name not found leaves the request's transaction able to read the site's old paths (`movedPath`); `Smithy` checks an old path under `/code`. `docs/Deployment.md`: an old path outside a host's conf mounts never reaches the site. |
 | A confidential issue's task | mr-mantle: `get#MyTasks`, CalDAV's `get#TaskObjectTags`, `notify#TaskAssigned`, `send#WorkEffortReminder` (marked sent) and `get#PartyWeek` (the row's hours, without its name or project) ask `get#HiddenTaskIds`; `check#TaskParty` refuses a non-Owner party in `add#WorkEffortParty` and `replace#WorkEffortParty`. mr-marble: My Tasks leaves it out, Task Detail is refused as for a non-party, and `addAssignment` asks `check#TaskParty`. Tests: Mantle's `SmithyConfidential`, Marble's `MyAccountRecords`. |
-
-
-## Hub discovery and previews
-
-This is the first increment of the [Hub plan](smithy-hub.md) and [technical design](design-smithy-hub.md).
-
-- Install the matching Mantle changes first. Apply the nullable SmithyRepository.artifactKindEnumId column, directory index and seed additions.
-  Existing rows remain code. The Git storage kind and clone URL remain unchanged.
-- Choose Code, Model or Dataset on New repository or in General settings. Maintainers can change the type.
-  Start with a README to get a card template. A later classification change preserves the existing README.
-- Browse Explore with kind=code, models or datasets. The existing repositories filter still shows every visible type.
-  The query matches repository paths and names. The authority filters by type before paging and applies current repository access.
-- Open a typed repository to see its README card. Files uses the same root with view=files.
-  Card links identify the selected commit. The sidebar lists at most twelve recognized files from the first page of the root tree.
-  Browse files for nested directories and other formats.
-- The card accepts simple front matter up to 8,192 text units. It reads license, language, tags, pipeline_tag, library_name, datasets and base_model.
-  Unknown syntax falls back to sanitized README rendering. Labels are author declarations.
-- Open a CSV, JSONL or NDJSON text blob to inspect data and see row numbers for invalid, missing or duplicate values.
-  The sample covers up to 100 rows, 24 columns and 65,536 text units. It shows at most 12 valid rows.
-  The normal blob limit still applies. Large files, LFS files and Parquet files have no inline preview.
-- A canonical LFS pointer without an available payload shows the expected digest. Fetch uploaded LFS content with a Git LFS client.
-
-Verification used framework 679837a40 and the paired add-ons.
-The 12 native specs passed 86 features. They covered SmithyArtifacts, SmithyCard, SmithyDataset, SmithyHub, Smithy, SmithyAccess,
-SmithyApi, SmithyPaths, SmithyCreatePolicy, SmithyImport, SmithyReview and SmithyDeploy.
-The rendered screen tests do not exercise browser layout or external clients.
-
-The Hub transfer worker, scheduled imports, metadata search index, compatibility API, private evaluation adapter and managed compute remain future stages.

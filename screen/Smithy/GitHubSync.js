@@ -3,6 +3,20 @@
 const smithy = ec.resource.script("component://mr-pass/screen/Smithy/Smithy.js")
 const {fail, portal, param, enc} = smithy
 const {h, hidden} = ec.resource.script("component://mr-pass/screen/Smithy/SmithyForms.js")
+function inventory(ref) {
+    if (!ref.getExists()) return {}
+    try {
+        const status = JSON.parse(ref.getText())
+        const rows = status.rows ?? {}
+        if (typeof status !== "object" || Array.isArray(status) || typeof rows !== "object" || Array.isArray(rows) ||
+            Object.entries(rows).some(([name, row]) => !/^[a-z0-9_-]+\/[a-z0-9_.-]+$/i.test(name) ||
+                [".", ".."].includes(name.split("/")[1]) || !row || typeof row !== "object" ||
+                (row.conflicts != null && !Array.isArray(row.conflicts)))) return {unavailable: true}
+        return status
+    } catch {
+        return {unavailable: true}
+    }
+}
 function files(siteId) {
     if (!/^[A-Za-z0-9_-]+$/.test(siteId)) return null
     const dir = "runtime://smithy-sync/" + siteId + "/"
@@ -10,7 +24,7 @@ function files(siteId) {
     const mode = ref("enabled")
     if (!mode.getExists()) return null
     const status = ref("status.json")
-    return {mode, value: mode.getText().trim(), status: status.getExists() ? JSON.parse(status.getText()) : {}}
+    return {mode, value: mode.getText().trim(), status: inventory(status)}
 }
 function change(siteId, bases) {
     if (!ec.user.userId || smithy.portal.attempt("findGitHubImports", {siteId, limit: 1}).error) fail()
@@ -18,6 +32,8 @@ function change(siteId, bases) {
     const action = param("mode")
     if (!data || !["on", "off", "once"].includes(action)) fail()
     if (data.value !== param("previous")) fail("Conflict", "The setting changed. Refresh Imports and try again.")
+    const pending = data.value.startsWith("once:") && data.value !== data.status.completedRequest
+    if (pending && action !== "off") fail("Conflict", "Cancel the queued import before starting another.")
     let value = action
     if (action === "once") {
         const name = param("repository")
@@ -53,8 +69,8 @@ function render({status, value}, base, account = param("owner"), search = param(
     <p><strong>Automatic sync is ${on ? "on" : "off"}.</strong> ${on ? "Import new repositories and update branches and tags every 15 minutes." : "Existing repositories stay in Smithy."}</p>
     ${queued ? h`<p role="status">Queued ${value.split(":").pop()} for the next run.</p>${button("off", "Cancel import")}` : button(on ? "off" : "on", on ? "Turn off automatic sync" : "Turn on automatic sync")}
     <p><small>GitHub → Smithy only. New repositories are private. An active push can finish after you turn sync off.</small></p>
-    <p role="status"><strong>${done} of ${status.total || names.length} synced</strong> · ${issue} need review · <a href="${base}/import">Refresh</a></p>
-    <small>${status.finished ? "Last run ended " + status.finished : status.started ? "Started " + status.started : "Waiting for the first run"}</small>
+    ${status.unavailable ? h`<p role="alert">Sync status is unavailable. You can still turn off sync.</p>` : h`<p role="status"><strong>${done} of ${status.total || names.length} synced</strong> · ${issue} need review · <a href="${base}/import">Refresh</a></p>`}
+    ${status.unavailable ? "" : h`<small>${status.finished ? "Last run ended " + status.finished : status.started ? "Started " + status.started : "Waiting for the first run"}</small>`}
     ${status.checking && !status.finished ? h`<p>Checking ${status.checking} remaining repositories. Totals include previous results.</p>` : ""}
     ${status.problems?.length ? h`<p role="alert">Some sources could not be checked. The totals may be incomplete.</p>` : ""}</section>
     <h2>Import from GitHub</h2>

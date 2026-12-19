@@ -565,6 +565,12 @@
     <default-response type="none"/>
   </transition>
   <!-- DG8: the GitHub import and push mirrors (Smithy/SmithyImport.js) -->
+  <transition name="saveBudget" method="post">
+    <actions>
+      <script>ec.resource.script('component://mr-pass/screen/Smithy/SmithyBudget.js').save(resolvedSiteId,passBases)</script>
+    </actions>
+    <default-response type="none"/>
+  </transition>
   <transition name="setGitHubSync" method="post">
     <actions>
       <script>ec.resource.script('component://mr-pass/screen/Smithy/GitHubSync.js').change(resolvedSiteId,passBases)</script>

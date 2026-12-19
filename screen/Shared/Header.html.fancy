@@ -2,7 +2,7 @@
 <#assign smithyMark = (passApp == 'smithy' || (passApp == 'account' && smithyAccount)) && !siteInfo.brand?.logoUrl>
 <html lang="${siteInfo.site.locale || 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><#if !passPublicPage><meta name="moquiSessionToken" content="${ec.web.sessionToken}"></#if><title><#if passApp == 'smithy' && view?.title>${view.title} · </#if>${siteInfo.site.name}</title><link rel="icon" href="${smithyMark ? '/assets/pass/smithy-pour.png' : 'data:,'}"><meta property="og:type" content="website"><meta property="og:title" content="${view?.title || siteInfo.site.name}"><meta property="og:site_name" content="${siteInfo.site.name}"><#if canonicalUrl><link rel="canonical" href="${canonicalUrl}"></#if>
 <link rel="stylesheet" href="/assets/pass/pass.css?v=0.1.0">
-<#if passApp == 'smithy'><link rel="stylesheet" href="/assets/pass/smithy.css?v=0.2.3">
+<#if passApp == 'smithy'><link rel="stylesheet" href="/assets/pass/smithy.css?v=0.2.4">
 <#elseif passApp == 'account' && (siteInfo.mounts || []).some(m => m.app == 'smithy')><link rel="stylesheet" href="/assets/pass/smithy-account.css?v=0.1.1"></#if>
 <#if siteInfo.brand><style>
 :root {
@@ -29,8 +29,8 @@
 <nav aria-label="Code">
 <a href="${passBases.smithy}/explore">Explore</a>
 <a href="${passBases.smithy}/explore?kind=repositories">Repositories</a>
-<a href="${passBases.smithy}/explore?kind=models">Models</a>
-<a href="${passBases.smithy}/explore?kind=datasets">Datasets</a>
+<#if siteInfo.authenticated && !passPublicPage><a href="${passBases.smithy}/-/usage">Usage</a>
+<#if siteInfo.capabilities.canManageSite><a href="${passBases.smithy}/import">Imports</a></#if></#if>
 <#assign directoryPage = publicPath == (passBases.smithy || '') + '/explore'>
 <#if directoryPage><a href="${passBases.smithy}/-/search">Search all</a><#else>
 <form method="get" action="${passBases.smithy}/-/search" role="search" class="smithy-inline" id="SmithySearchBox"><input type="search" name="q" maxlength="200" size="12" placeholder="${ec.l10n.localize('Search Smithy')}" aria-label="${ec.l10n.localize('Search the site')}"> <button>Search</button></form></#if><#if (siteInfo.mounts || []).some(m => m.app == 'forum')>

@@ -168,7 +168,6 @@ const groupRow = (base, g) => ({
     subgroupCount: g.subgroupCount
 })
 const repositoryRow = (base, r) => ({
-    artifactKind: r.artifactKind || "code",
     name: r.name || r.slug,
     path: r.repositoryPath,
     href: (base || "") + "/" + enc(r.repositoryPath),
@@ -274,13 +273,17 @@ function groupShell(siteId, groupId, base, path) {
                 count: openIssueCount(siteId, {groupId: group.groupId})
             },
             ...(forumScope?.enabled ? [{label: "Forum", href: forumScope.base, current: word === "forum"}] : []),
+            {label: "Reviews", href: root + "/-/merge-requests", current: word === "merge-requests"},
             // the releases of its repositories that the caller may see
             {label: "Releases", href: root + "/-/releases", current: word === "releases"},
             {label: "Members", href: root + "/-/members", current: word === "members"},
             // the scope's moderation is its Owners' (and the site's staff's)
             ...(moderationScope ? [{label: "Moderation", href: moderationScope.moderationBase, current: word === "moderation"}] : []),
             ...(holds(found.myRole, "owner")
-                ? [{label: "Settings", href: root + "/-/settings", current: word === "settings"}]
+                ? [
+                    {label: "Usage", href: root + "/-/settings/quota", current: word === "settings" && path.endsWith("/quota")},
+                    {label: "Settings", href: root + "/-/settings", current: word === "settings" && !path.endsWith("/quota")}
+                ]
                 : [])
         ]
     }
@@ -350,17 +353,17 @@ function home(siteId, base) {
 }
 /* Explore (design §6): groups, repositories and (DG7) components the caller may view, with one search field and a kind
  * filter. */
-const directoryKind = () => ["groups", "repositories", "components", "code", "models", "datasets"].includes(param("kind")) ? param("kind") : "all"
 function directoryReturn(base) {
-    const kind = directoryKind()
-    return (base || "") + "/explore" + query({kind: kind === "all" ? null : kind, q: param("q")?.slice(0, 100)})
+    const kind = param("kind")
+    return (base || "") + "/explore" + query({
+        kind: ["repositories", "groups", "components"].includes(kind) ? kind : null, q: param("q")?.slice(0, 100)
+    })
 }
 function explore(siteId, base) {
     const path = (base || "") + "/explore"
     const q = param("q")
     const flash = takeFlash()
-    const kind = directoryKind()
-    const artifactKind = {code: "code", models: "model", datasets: "dataset"}[kind]
+    const kind = ["groups", "repositories", "components"].includes(param("kind")) ? param("kind") : "all"
     const shows = list => kind === "all" || kind === list
     const groupCursor = param("gc")
     const repositoryCursor = param("rc")
@@ -372,13 +375,12 @@ function explore(siteId, base) {
     const components = !shows("components")
         ? null
         : need("findComponents", {siteId, limit: 30, ...(q ? {query: q} : {}), ...(componentCursor ? {cursor: componentCursor} : {})})
-    const repositories = !artifactKind && !shows("repositories")
+    const repositories = !shows("repositories")
         ? null
         : need("findRepositories", {
                   siteId,
                   limit: 30,
                   sort: "pushed",
-                  ...(artifactKind ? {artifactKind} : {}),
                   ...(q ? {query: q} : {}),
                   ...(repositoryCursor ? {cursor: repositoryCursor} : {})
               })
@@ -388,7 +390,6 @@ function explore(siteId, base) {
         notice: flash.notice || null,
         q: q || "",
         kind,
-        heading: artifactKind ? kind[0].toUpperCase() + kind.slice(1) : "Repositories",
         groups: groups ? groups.groupList.map(g => groupRow(base, g)) : null,
         repositories: repositories ? repositories.repositoryList.map(r => repositoryRow(base, r)) : null,
         components: components
@@ -488,16 +489,12 @@ function repositoryShell(siteId, repositoryId, base, path) {
     const repository = found.repository
     const u = urls(base, repository.repositoryPath)
     const clone = found.cloneUrls || {}
-    const cardLabel = repository.artifactKind === "model" ? "Model card" : repository.artifactKind === "dataset" ? "Dataset card" : ""
-    const cardActive = !!cardLabel && !word && param("view") !== "files"
     const {forumScope, moderationScope} = scopesOf(found, repository, u.root)
     // the forum's pages of a repository that has no forum are Not Found
     if (word === "forum" && !forumScope?.enabled) fail()
     return {
         repository,
         section: word,
-        cardActive,
-        cardLabel,
         forumScope,
         moderationScope,
         hidden: !!repository.hidden,
@@ -535,11 +532,10 @@ function repositoryShell(siteId, repositoryId, base, path) {
             .filter(([, url]) => url)
             .map(([label, url]) => ({label, url})),
         tabs: [
-            ...(cardLabel ? [{label: cardLabel, href: u.root, current: cardActive}] : []),
             {
                 label: "Files",
-                href: cardLabel ? u.root + "?view=files" : u.root,
-                current: !cardActive && ["", "tree", "blob", "blame", "edit", "new", "upload", "delete"].includes(word)
+                href: u.root,
+                current: ["", "tree", "blob", "blame", "edit", "new", "upload", "delete"].includes(word)
             },
             {label: "Commits", href: u.section("commits"), current: ["commits", "commit"].includes(word)},
             // a feature turned off has no tab (and its pages are Not Found)
@@ -714,16 +710,7 @@ function files(shell, refPath) {
     return {
         ref,
         refKind: tree.ref?.kind || "",
-        card: shell.cardActive && !treePath && !refPath ? {
-            title: shell.cardLabel,
-            metadata: tree.readme?.card?.metadata || [],
-            html: tree.readme ? rewriteLinks(tree.readme.card?.html ?? tree.readme.html, u, tree.ref?.commitId || ref, treePath) : "",
-            revision: tree.ref?.commitId || "",
-            filesHref: u.tree(tree.ref?.commitId || ref, ""),
-            artifacts: entries.filter(e => !e.directory && !e.submodule && (shell.repository.artifactKind === "model"
-                ? /\.(gguf|safetensors)$/i : /\.(csv|jsonl|ndjson|parquet)$/i).test(e.name))
-                .slice(0, 12).map(e => ({...e, href: u.blob(tree.ref?.commitId || ref, e.name)}))
-        } : null,
+        checkoutRevision: tree.ref?.commitId || "",
         path: treePath,
         choices: refChoices(shell),
         pickerAction: u.section("tree"),
@@ -800,9 +787,6 @@ function blob(shell, refPath) {
         tooLarge: !!found.tooLarge,
         image: !!found.binary && !found.lfs && IMAGE.test(filePath),
         html: rendered ? rewriteLinks(found.html, u, ref, filePath.split("/").slice(0, -1).join("/")) : null,
-        datasetHtml: showText && !plain && /\.(csv|jsonl|ndjson)$/i.test(filePath)
-            ? ec.resource.script("component://mr-pass/screen/Smithy/SmithyDataset.js").datasetPreview(found.text, filePath)
-            : "",
         codeHtml: showText ? codeHtml(found.text) : null,
         lineCount: showText ? String(found.text).split("\n").length : 0,
         hasRendered: !!found.html || (plain && /\.(?:md|markdown)$/i.test(filePath)),
@@ -810,7 +794,7 @@ function blob(shell, refPath) {
         sourceHref: u.blob(ref, filePath) + "?plain=1",
         renderedHref: u.blob(ref, filePath),
         crumbs: pathCrumbs(u, ref, filePath, shell.repository.slug || shell.repository.name),
-        rawHref: u.raw(shell.cardLabel && found.ref?.commitId ? found.ref.commitId : ref, filePath),
+        rawHref: u.raw(ref, filePath),
         // each line's commit, for a file shown as text
         blameHref: !found.binary && !found.lfs && !found.tooLarge ? u.blame(ref, filePath) : null,
         historyHref: u.commits(ref, filePath),
