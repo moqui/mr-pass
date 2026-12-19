@@ -2,7 +2,11 @@
 // An anonymous sender can submit a report or a consented batch, never read data or request a repair.
 const ENTITY = "pass.smithy.ReportEvidence"
 const ACTIONS = new Set(["ui.control.activate", "ui.screen.open", "ui.report.submit", "ui.list.load",
-    "ui.session.start", "ui.service.request", "ui.navigation.change", "ui.data.write", "ui.media.play"])
+    "ui.session.start", "ui.service.request", "ui.navigation.change", "ui.data.write", "ui.media.play", "ui.unknown",
+    // App operations recorded by the shared report editor.
+    "map.search.submit", "finance.transaction.save", "finance.dashboard.load", "finance.accounts.refresh",
+    "code.project.import", "code.history.load", "code.history.save",
+    "keyboard.autocorrect.revert", "keyboard.model.download", "phone.notification.show"])
 const REASONS = new Set(["incorrect", "unresponsive", "missing", "slow", "unexpected", "other"])
 const STEPS = new Set(["ui", "service", "data", "input", "system"])
 const OUTCOMES = new Set(["ok", "failed", "unknown", "blocked", "timeout", "cancelled"])
@@ -24,8 +28,12 @@ function codes(value, target, automatic) {
     return {mode: value.mode, events}
 }
 
-function inputOf(raw, config) {
-    if (config?.enabled !== true || typeof raw !== "string" || raw.length > 32768) return null
+// Set why.reason (and why.project once it is a configured project) before each refusal.
+function inputOf(raw, config, why = {}) {
+    why.reason = "config"
+    if (config?.enabled !== true) return null
+    why.reason = "packet"
+    if (typeof raw !== "string" || raw.length > 32768) return null
     let d
     try { d = JSON.parse(raw) } catch { return null }
     const automatic = d?.format === "local.telemetry.v1"
@@ -33,11 +41,14 @@ function inputOf(raw, config) {
     if (!automatic) keys.push("title", "body", "trace", "reason")
     if (!only(d, keys) || !(automatic || d.format === "local.issue.v1") ||
         (d.confidential !== true && !(automatic && d.confidential === undefined)) ||
-        !valid(d.operationId, 36) || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(d.operationId) ||
-        !valid(d.project, 250) || !/^[\w.-]+(?:\/[\w.-]+){1,4}$/.test(d.project) ||
+        !valid(d.operationId, 36) || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(d.operationId)) return null
+    why.reason = "project"
+    if (!valid(d.project, 250) || !/^[\w.-]+(?:\/[\w.-]+){1,4}$/.test(d.project) ||
         !Object.hasOwn(config.projects || {}, d.project)) return null
+    why.project = d.project
     const target = config.projects[d.project]
     if (!valid(target?.repositoryId, 255) || (automatic && target.telemetryEnabled !== true)) return null
+    why.reason = "packet"
     const item = {project: d.project, operationId: d.operationId}
     let legacy
     if (!automatic) {
@@ -124,18 +135,25 @@ function file(siteId, parsed) {
 function submit(siteId) {
     const web = ec.web, request = web.request
     web.response.setHeader("Cache-Control", "no-store")
-    const refuse = () => web.sendJsonResponse({accepted: false})
+    // One line per refusal: a reason code and a configured project id. Never report text, headers or addresses.
+    const warn = (reason, project) => ec.logger.warn("Anonymous report refused: " + reason + " project=" + (project || "-"))
+    const refuse = (reason, project) => {
+        warn(reason, project)
+        web.sendJsonResponse({accepted: false})
+    }
     if (!siteId || ec.user.userId || request.getHeader("cookie") || request.getHeader("authorization") ||
-        request.getHeader("origin") || request.getHeader("x-app-report") !== "1") return refuse()
+        request.getHeader("origin") || request.getHeader("x-app-report") !== "1") return refuse("header")
     let config
     try { config = JSON.parse(ec.resource.getLocationText("component://mr-pass/conf/anonymous-reports.json", false)) }
-    catch { return refuse() }
-    const parsed = inputOf(web.parameters.packet, config)
-    if (!parsed) return refuse()
+    catch { return refuse("config") }
+    const why = {}
+    const parsed = inputOf(web.parameters.packet, config, why)
+    if (!parsed) return refuse(why.reason, why.project)
     const was = ec.artifactExecution.disableAuthz()
     let result
     try { result = file(siteId, parsed) }
     finally { if (!was) ec.artifactExecution.enableAuthz() }
+    if (result.accepted !== true) warn("file", parsed.item.project)
     web.sendJsonResponse(result)
 }
 ;({submit})

@@ -15,7 +15,7 @@ const shared = {enabled:true, projects:{[project]:{...config.projects[project], 
 const entity = "pass.smithy.ReportEvidence"
 const hash = x => crypto.createHash("sha256").update(x).digest("hex")
 function app(settings, opts = {}) {
-    const rows = new Map(), written = []
+    const rows = new Map(), written = [], logs = []
     const table = name => {
         if (!rows.has(name)) rows.set(name, [])
         return rows.get(name)
@@ -51,7 +51,7 @@ function app(settings, opts = {}) {
     }
     const forum = {F:"mantle.forum.", hash, now:()=>now, millis:x=>x, find,
         one:(name,key)=>find(name,key).one(), create:(name,value)=>table(name).push(value)}
-    const ec = {user:{userId:opts.user, isInGroup:g=>opts.admin && g==="ADMIN",
+    const ec = {logger:{warn:line=>logs.push(line)}, user:{userId:opts.user, isInGroup:g=>opts.admin && g==="ADMIN",
         get nowTimestamp(){return now}, timestampMillis:x=>x}, entity:{find},
         web:{response:{setHeader:(k,v)=>assert.deepEqual([k,v],["Cache-Control","no-store"])},
             request:{getHeader:k=>({"x-app-report":"1",...opts.headers})[k]}, parameters:{},sendJsonResponse:x=>{response=x}},
@@ -65,7 +65,7 @@ function app(settings, opts = {}) {
             }})}}
     const load = path => vm.runInNewContext(fs.readFileSync(__dirname+"/../../"+path,"utf8"),{ec})
     const api = load("screen/Smithy/AnonymousReports.js")
-    return {written, table, admin:load("service/pass/ReportEvidence.js"), advance:ms=>now+=ms,
+    return {written, logs, table, admin:load("service/pass/ReportEvidence.js"), advance:ms=>now+=ms,
         send(packet, site="one"){
             response = undefined
             ec.web.parameters.packet = typeof packet === "string" ? packet : JSON.stringify(packet)
@@ -256,4 +256,32 @@ test("a full coded batch stays under the transfer budget and overflow cannot cha
     assert.equal(send([...events,step]).reply.accepted,false)
     assert.equal(JSON.stringify(a.table(entity)),stored)
     assert.equal(a.written.length,0)
+})
+test("each refusal logs one reason code and the configured project id only",()=>{
+    const cases=[
+        [app(config,{headers:{cookie:"session"}}),draft,"header project=-"],
+        [app({...config,enabled:false}),draft,"config project=-"],
+        [app(config),{...draft,project:"group/other"},"project project=-"],
+        [app(config),{...draft,operationId:"bad"},"packet project=-"],
+        [app(config),{...draft,title:"a\nb"},"packet project="+project],
+        [app(config),{...draft,evidence:{mode:"once",events:[{...step,action:"unlisted.ui.action"}]}},"packet project="+project],
+        [app(config,{archived:1}),draft,"file project="+project]]
+    for(const [a,packet,line] of cases){
+        assert.equal(a.send(packet).accepted,false)
+        assert.deepEqual(a.logs,["Anonymous report refused: "+line])
+        assert.equal(/Sample|Private description|session|a\nb/.test(a.logs[0]),false)
+    }
+    const a=app(config)
+    assert.equal(a.send(draft).accepted,true)
+    assert.deepEqual(a.logs,[])
+})
+test("app operation names from the report editor are accepted as evidence",()=>{
+    const a=app({enabled:true,projects:{[project]:{repositoryId:"repo"}}})
+    for(const action of ["ui.unknown","map.search.submit","finance.transaction.save","finance.dashboard.load",
+        "finance.accounts.refresh","code.project.import","code.history.load","code.history.save",
+        "keyboard.autocorrect.revert","keyboard.model.download","phone.notification.show"]) {
+        a.advance(60001) // stay under the per-minute report budget
+        assert.equal(a.send({...draft,operationId:crypto.randomUUID(),evidence:{mode:"once",events:[{...step,action}]}}).accepted,true,action)
+    }
+    assert.deepEqual(a.logs,[])
 })

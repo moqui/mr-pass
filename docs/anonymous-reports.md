@@ -26,6 +26,9 @@ Network infrastructure can still process addresses. Keep personal data out of re
 
 Run `node --test test/Smithy/anonymous-reports.cjs` to check access, validation, rate limits and retries.
 
+Each refusal writes one WARN line with a reason code and, if known, the configured project id.
+The codes are `header`, `config`, `project`, `packet` and `file`. The line never contains report text, headers or addresses.
+
 ## Optional evidence
 
 Require the reporter to review coded events before attaching them. Do not record by default.
