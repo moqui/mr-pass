@@ -6,7 +6,7 @@ const ACTIONS = new Set(["ui.control.activate", "ui.screen.open", "ui.report.sub
     // App operations recorded by the shared report editor.
     "map.search.submit", "finance.transaction.save", "finance.dashboard.load", "finance.accounts.refresh",
     "code.project.import", "code.history.load", "code.history.save",
-    "keyboard.autocorrect.revert", "keyboard.model.download", "phone.notification.show"])
+    "keyboard.autocorrect.revert", "keyboard.model.download", "phone.notification.show", "phone.call.place"])
 const REASONS = new Set(["incorrect", "unresponsive", "missing", "slow", "unexpected", "other"])
 const STEPS = new Set(["ui", "service", "data", "input", "system"])
 const OUTCOMES = new Set(["ok", "failed", "unknown", "blocked", "timeout", "cancelled"])

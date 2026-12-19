@@ -279,7 +279,7 @@ test("app operation names from the report editor are accepted as evidence",()=>{
     const a=app({enabled:true,projects:{[project]:{repositoryId:"repo"}}})
     for(const action of ["ui.unknown","map.search.submit","finance.transaction.save","finance.dashboard.load",
         "finance.accounts.refresh","code.project.import","code.history.load","code.history.save",
-        "keyboard.autocorrect.revert","keyboard.model.download","phone.notification.show"]) {
+        "keyboard.autocorrect.revert","keyboard.model.download","phone.notification.show","phone.call.place"]) {
         a.advance(60001) // stay under the per-minute report budget
         assert.equal(a.send({...draft,operationId:crypto.randomUUID(),evidence:{mode:"once",events:[{...step,action}]}}).accepted,true,action)
     }
