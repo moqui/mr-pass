@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
+<services xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-service-definition.xsd">
+    <!-- Automatic issue filing from client MonitorIncidents and linking of manual reports. -->
+    <service verb="file" noun="Incident" authenticate="anonymous-all" allow-remote="false">
+        <description>Create or update a confidential SmithyIssue, linked Request, RequestRecord, RequestWorkEffort,
+            RecordTag rows and ReportEvidence (source=monitor, operationId=monitorIncidentId) for a client
+            MonitorIncident. Deduplicates by ReportEvidence so updates update status without creating duplicate issues.</description>
+        <in-parameters>
+            <parameter name="monitorIncidentId" required="true"/>
+        </in-parameters>
+        <out-parameters>
+            <parameter name="filed" type="Boolean"/>
+            <parameter name="created" type="Boolean"/>
+            <parameter name="siteId"/>
+            <parameter name="repositoryId"/>
+            <parameter name="issueNumber" type="Integer"/>
+            <parameter name="requestId"/>
+            <parameter name="workEffortId"/>
+            <parameter name="statusId"/>
+        </out-parameters>
+        <actions>
+            <script>ec.context.putAll(ec.resource.script("component://mr-pass/service/pass/smithy/AppIssues.js").fileIncident(monitorIncidentId))</script>
+        </actions>
+    </service>
+</services>
