@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md. -->
 <entities xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://moqui.org/xsd/mr-entity-definition.xsd">
+    <!-- A durable retry key survives evidence expiry. Framework OperationReceipt requires a signed-in user. -->
+    <entity package="pass.smithy" entity-name="ReportReceipt" cache="never">
+        <field name="siteId" type="id" is-pk="true"/>
+        <field name="repositoryId" type="id" is-pk="true"/>
+        <field name="operationId" type="id-long" is-pk="true"/>
+        <field name="payloadHash" type="text-medium"/>
+    </entity>
     <!-- Separate from issue text. No user, device, session, account, URL or request data. -->
     <entity package="pass.smithy" entity-name="ReportEvidence" cache="never">
         <field name="siteId" type="id" is-pk="true"/>

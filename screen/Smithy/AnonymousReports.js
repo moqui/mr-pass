@@ -1,5 +1,6 @@
 // CC0 1.0 Universal plus Grant of Patent License. See LICENSE.md.
 // An anonymous sender can submit a report or a consented batch, never read data or request a repair.
+const RECEIPT = "pass.smithy.ReportReceipt"
 const ENTITY = "pass.smithy.ReportEvidence"
 const ACTIONS = new Set(["ui.control.activate", "ui.screen.open", "ui.report.submit", "ui.list.load",
     "ui.session.start", "ui.service.request", "ui.navigation.change", "ui.data.write", "ui.media.play", "ui.unknown",
@@ -38,7 +39,7 @@ function inputOf(raw, config, why = {}) {
     try { d = JSON.parse(raw) } catch { return null }
     const automatic = d?.format === "local.telemetry.v1"
     const keys = ["format", "project", "operationId", "confidential", "evidence"]
-    if (!automatic) keys.push("title", "body", "trace", "reason")
+    if (!automatic) keys.push("title", "body", "trace", "reason", "version")
     if (!only(d, keys) || !(automatic || d.format === "local.issue.v1") ||
         (d.confidential !== true && !(automatic && d.confidential === undefined)) ||
         !valid(d.operationId, 36) || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(d.operationId)) return null
@@ -72,6 +73,10 @@ function inputOf(raw, config, why = {}) {
                 step: service ? "service" : failed ? "ui" : "input", outcome: failed ? "failed" : "unknown", ms: Number(gap)}
         })}
         if (d.reason) item.reason = d.reason
+        if (d.version !== undefined) {
+            if (!valid(d.version, 64) || /[\r\n]/.test(d.version)) return null
+            item.version = d.version.trim()
+        }
     }
     if (automatic || d.evidence !== undefined) {
         item.evidence = codes(d.evidence, target, automatic)
@@ -92,30 +97,32 @@ function file(siteId, parsed) {
     const git = one("moqui.resource.GitRepository", {repositoryId})
     if (!git || git.archivedDate || !core.mounted(siteId)) return refused
     const partyId = "Report" + hash(repositoryId).slice(0, 22)
-    const receipt = {siteId, actorPartyId: partyId, operationId: d.operationId, action: "anonymousReport"}
+    const receipt = {siteId, repositoryId, operationId: d.operationId}
     const key = {siteId, repositoryId, source: automatic ? "shared" : "manual", operationId: d.operationId}
     const payloadHash = hash(JSON.stringify(d))
-    const old = automatic ? one(ENTITY, key) : one(F + "ForumOperationReceipt", receipt)
+    const old = automatic ? one(ENTITY, key) : one(RECEIPT, receipt)
     const accepted = {accepted: true, operationId: d.operationId}
     if (old) return old.payloadHash === payloadHash ? accepted : refused
     const receivedAt = now()
     const budget = automatic ? 120 : 10
     const recent = automatic ? find(ENTITY, {siteId, repositoryId, source: "shared"}) :
         find(core.M + "SmithyIssue", {repositoryId, reporterPartyId: partyId})
-    const field = automatic ? "receivedAt" : "createdAt"
+    const issueDateField = typeof core.forum.seqId === "function" ? "createdDate" : "createdAt"
+    const field = automatic ? "receivedAt" : issueDateField
     if (recent.condition(field, "greater", new Date(millis(receivedAt) - 60000)).limit(budget).list().length >= budget)
         return {accepted: false, busy: true}
     let issueNumber
+    let filed = null
     if (!automatic) {
         if (!one("mantle.party.Party", {partyId})) create("mantle.party.Party", {partyId, partyTypeEnumId: "PtyOrganization"})
         const issues = ec.resource.script("component://mr-mantle/service/mantle/smithy/SmithyIssues.js")({
             core, methods: {}, text: x => String(x ?? ""), flag: x => x === true || x === "Y"
         })
-        const filed = issues.fileIssue({r: {repo, git}, partyId, title: d.title,
+        filed = issues.fileIssue({r: {repo, git}, partyId, title: d.title,
             source: legacy ? d.body.replace(/^AppReportV1 [^\n]+/, "AppReportV1 none") : d.body,
             confidential: true, confirmed: true, canModerate: false})
         issueNumber = filed.issueNumber
-        create(F + "ForumOperationReceipt", {...receipt, payloadHash, resultJson: JSON.stringify(accepted)})
+        create(RECEIPT, {...receipt, payloadHash})
     }
     // Text-only reports also enter triage. Copy only the private issue number.
     const evidence = d.evidence || legacy
@@ -129,6 +136,12 @@ function file(siteId, parsed) {
     else row.issueNumber = issueNumber
     if (evidence) row.evidenceJson = JSON.stringify(evidence)
     create(ENTITY, row)
+    if (!automatic && filed != null) {
+        const appIssues = ec.resource.script("component://mr-pass/service/pass/smithy/AppIssues.js")
+        if (typeof appIssues?.recordManualReport === "function") {
+            appIssues.recordManualReport({siteId, repo, partyId, filed, item: d, evidence, groupCode})
+        }
+    }
     return accepted
 }
 
@@ -136,7 +149,7 @@ function submit(siteId) {
     const web = ec.web, request = web.request
     web.response.setHeader("Cache-Control", "no-store")
     // One line per refusal: a reason code and a configured project id. Never report text, headers or addresses.
-    const warn = (reason, project) => ec.logger.warn("Anonymous report refused: " + reason + " project=" + (project || "-"))
+    const warn = (reason, project) => ec.logger?.warn?.("Anonymous report refused: " + reason + " project=" + (project || "-"))
     const refuse = (reason, project) => {
         warn(reason, project)
         web.sendJsonResponse({accepted: false})

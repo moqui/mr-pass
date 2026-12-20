@@ -69,8 +69,8 @@ function persisted() {
     const rows = name => Array.from(ec.entity.find(name).condition({siteId, repositoryId}).disableAuthz().list())
     const issues = rows('mantle.smithy.SmithyIssue')
     const evidence = rows('pass.smithy.ReportEvidence')
-    const receipts = Array.from(ec.entity.find('mantle.forum.ForumOperationReceipt')
-        .condition({siteId, action: 'anonymousReport', operationId: report.operationId}).disableAuthz().list())
+    const receipts = Array.from(ec.entity.find('pass.smithy.ReportReceipt')
+        .condition({siteId, repositoryId, operationId: report.operationId}).disableAuthz().list())
     return {issues: issues.length, confidential: issues.every(i => i.confidential === 'Y'),
         evidence: evidence.length, receipts: receipts.length, linked: evidence.every(e => issues.some(i => i.issueNumber === e.issueNumber))}
 }
