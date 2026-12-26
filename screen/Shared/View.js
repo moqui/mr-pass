@@ -711,6 +711,7 @@ const definitions = {
                     'invitation',
                     'open',
                 ]),
+                field('approvalRequired', ec.l10n.localize('A new member waits for approval'), 'checkbox'),
                 field('expectedRevision', ec.l10n.localize('Site revision'), 'number'),
             ]),
             form(
@@ -1681,6 +1682,24 @@ function load(name, siteId, parameters, bases, identity, scope) {
                 ...(view.formValues.updateSite || {}),
                 ownerOrganizationId: managed.siteList[0]?.ownerOrganizationId,
             }
+            // both forms open on what the site has, at the revision it was read
+            const current = managed.siteList[0] || {}
+            view.formValues.storeMounts = {
+                ...Object.fromEntries(
+                    CORE_MOUNTS.map(([app, fieldName, defaultPath]) => [
+                        fieldName,
+                        current.mounts?.length
+                            ? current.mounts.find((m) => m.app === app)?.pathPrefix || ''
+                            : defaultPath,
+                    ]),
+                ),
+                expectedRevision: current.policyRevision,
+            }
+            view.formValues.updateMembershipPolicy = {
+                registrationMode: data.site?.registrationMode,
+                approvalRequired: current.approvalRequired ? 'true' : '',
+                expectedRevision: current.policyRevision,
+            }
         }
         if (name === 'Operations') {
             view.exports = call('findExports', { siteId }).exportList
@@ -1947,6 +1966,26 @@ function linkCard(link) {
         label: link.title || link.sourceId,
     }
 }
+/* The site's own four apps, each with its field on the settings page and the path a new site is offered. */
+const CORE_MOUNTS = [
+    ['forum', 'forumMount', '/forum'],
+    ['account', 'accountMount', '/account'],
+    ['members', 'membersMount', '/members'],
+    ['sites', 'sitesMount', '/sites'],
+]
+/* The site's core mounts with the form's paths: an empty path leaves an app as it is, there or not, and each mount keeps
+ * its id and whether it is on. The other apps' mounts are not named, so the authority keeps them. */
+function coreMounts(siteId, parameters) {
+    const mounts = call('findSites', { siteId }).siteList[0]?.mounts || []
+    return CORE_MOUNTS.flatMap(([app, fieldName]) => {
+        const path = String(parameters[fieldName] ?? '').trim()
+        const [first, ...others] = mounts
+            .filter((m) => m.app === app)
+            .map(({ appMountId, pathPrefix, enabled }) => ({ app, appMountId, pathPrefix, enabled }))
+        if (first) return [{ ...first, pathPrefix: path || first.pathPrefix }, ...others]
+        return path ? [{ app, pathPrefix: path }] : []
+    })
+}
 function save(name, siteId, parameters) {
     const def = definitions[name]
     if (parameters.formAction === 'storeMounts')
@@ -1955,19 +1994,14 @@ function save(name, siteId, parameters) {
             hosts: parameters.hostname
                 ? [{ hostname: parameters.hostname, canonical: true }]
                 : [],
-            mounts: [
-                { app: 'forum', pathPrefix: parameters.forumMount || '/forum' },
-                {
-                    app: 'account',
-                    pathPrefix: parameters.accountMount || '/account',
-                },
-                {
-                    app: 'members',
-                    pathPrefix: parameters.membersMount || '/members',
-                },
-                { app: 'sites', pathPrefix: parameters.sitesMount || '/sites' },
-            ],
+            mounts: coreMounts(siteId, parameters),
         }
+    // An unchecked box posts nothing; on the registration form it means a new member does not wait for approval.
+    if (
+        parameters.formAction === 'updateMembershipPolicy' &&
+        parameters.approvalRequired == null
+    )
+        parameters = { ...parameters, approvalRequired: false }
     // The decision form records one mapping.
     if (parameters.formAction === 'storeImportMappings')
         parameters = {

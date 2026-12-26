@@ -458,6 +458,13 @@
               </drop-down>
             </default-field>
           </field>
+          <field name="approvalRequired">
+            <default-field title="A new member waits for approval">
+              <check>
+                <option key="true" text="Confirm"/>
+              </check>
+            </default-field>
+          </field>
           <field name="expectedRevision">
             <default-field title="Site revision">
               <text-line input-type="number"/>

@@ -252,7 +252,9 @@ Forum. Each serves one internal organization, its mount's target, which only an 
   {"app": "supplier", "pathPrefix": "/supplier", "targetId": "ORG_ID"}]}
 ```
 
-A site owner's save of the core mounts (SiteDetail) keeps them. Add `/billing` and `/supplier` to the runtime's
+A site owner's save of the core mounts (SiteDetail) keeps them, and Smithy's: a mount outside Forum, Account, Members and
+Sites changes only when a save names it. A mount named without `enabled` stays on or off as it was, and SiteDetail's empty
+path leaves an app as it is. Add `/billing` and `/supplier` to the runtime's
 `<public-site>` mounts (screens `Billing` and `Supplier`). A site without Forum serves only these and Account, and its
 pages show those apps' navigation. Readiness adds each app's checks: the target is an internal organization, the
 organization has an invoice payment gateway (Billing), bill files can be scanned (Supplier) and the site has a canonical

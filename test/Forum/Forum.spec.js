@@ -214,6 +214,9 @@ feature('server HTML reading renders the shared authorized projection', {
         settingsErrors.length === 0
         settings.includes('support queues that ended: 2')
         /<option value="ORG_ZIZI_SERVICES" selected>Biziwork Services/.test(settings)
+        // and its forms open on the paths and the registration policy it has
+        /name="membersMount"[^>]*value="\/members"|value="\/members"[^>]*name="membersMount"/.test(settings)
+        settings.includes('A new member waits for approval')
     },
 })
 feature(
@@ -495,3 +498,65 @@ feature(
         },
     },
 )
+feature("a site's settings page changes the path and the policy it is given, and keeps the site's other mounts and answers", {
+    when() {
+        const current = () => run(S + 'find#Sites', { siteId }).siteList[0]
+        const mounts = () =>
+            Object.fromEntries(current().mounts.map((m) => [m.app, m.pathPrefix + (m.enabled ? '' : ' off')]))
+        const post = (formAction, parameters) => {
+            const out = ec.screen
+                .makeTest()
+                .rootScreen('component://mr-pass/screen/Pass.xml')
+                .render(
+                    'Sites/SiteDetail/save',
+                    {
+                        resolvedSiteId: siteId,
+                        publicHost: 'forum.example.test',
+                        publicPath: '/sites/SiteDetail/save',
+                        moquiSessionToken: ec.web.sessionToken,
+                        formAction,
+                        expectedRevision: String(current().policyRevision),
+                        ...parameters,
+                    },
+                    'post',
+                )
+            return out.errorMessages.join(' ')
+        }
+        run(S + 'store#Mounts', {
+            siteId,
+            expectedRevision: current().policyRevision,
+            mounts: [
+                { app: 'forum', pathPrefix: '/forum' },
+                { app: 'account', pathPrefix: '/account' },
+                { app: 'members', pathPrefix: '/members', enabled: false },
+                { app: 'smithy', pathPrefix: '/code' },
+            ],
+        })
+        run(S + 'update#MembershipPolicy', {
+            siteId,
+            expectedRevision: current().policyRevision,
+            registrationMode: 'open',
+            approvalRequired: true,
+        })
+        const saved = post('storeMounts', { forumMount: '/talk', accountMount: '', membersMount: '/members', sitesMount: '' })
+        const after = mounts()
+        // a request that does not say keeps the approval; the page's box says it each time
+        run(S + 'update#MembershipPolicy', {
+            siteId,
+            expectedRevision: current().policyRevision,
+            registrationMode: 'invitation',
+        })
+        const kept = current().approvalRequired
+        const ticked = post('updateMembershipPolicy', { registrationMode: 'open', approvalRequired: 'true' })
+        const stillTicked = current().approvalRequired
+        const cleared = post('updateMembershipPolicy', { registrationMode: 'open' })
+        return { saved, after, kept, ticked, stillTicked, cleared, clearedTo: current().approvalRequired }
+    },
+    then({ saved, after, kept, ticked, stillTicked, cleared, clearedTo }) {
+        saved == ''
+        after == { forum: '/talk', account: '/account', members: '/members off', smithy: '/code' }
+        kept == true
+        ticked == '' && stillTicked == true
+        cleared == '' && clearedTo == false
+    },
+})
