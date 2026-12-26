@@ -7,8 +7,11 @@
       <script><![CDATA[
         const saved=ec.resource.script('component://mr-pass/screen/Shared/View.js').save('ReviewQueue',resolvedSiteId,ec.web.parameters)
         if(ec.web.parameters.formAction?.startsWith('preview') && ec.web.response){ec.web.response.setContentType('text/html;charset=UTF-8');ec.web.response.write(ec.resource.script('component://mr-pass/screen/Shared/View.js').preview(saved,publicPath.replace(/\/save$/, '')));return}
-        if (ec.web.request.getHeader('accept')?.includes('application/json')) ec.web.sendJsonResponse(saved)
-        else ec.web.response.sendRedirect(publicPath.replace(/\/save$/, '') + '?saved=true')
+        if (ec.web.request.getHeader('accept')?.includes('application/json')) {ec.web.sendJsonResponse(saved);return}
+        // several decided at once: the page then says which were refused, and why
+        const refused=(saved?.results || []).filter(row => !row.ok)
+        if (refused.length) ec.web.sessionAttributes.passReviewsRefused=JSON.stringify(refused.map(row => ({reviewId:row.reviewId, error:row.error})))
+        ec.web.response.sendRedirect(publicPath.replace(/\/save$/, '') + (refused.length && refused.length === saved.results.length ? '' : '?saved=true'))
     ]]></script>
     </actions>
     <default-response type="none"/>
@@ -18,18 +21,37 @@
         screenName='ReviewQueue'
         view=ec.resource.script('component://mr-pass/screen/Shared/View.js').load(screenName,siteId,ec.web.parameters,passBases,siteInfo,forumScope)
         publicPath=ec.resource.script('component://mr-pass/screen/Shared/View.js').ownPath(publicPath,passBases.forum+'/Moderation','ReviewQueue')
+        refusedReviews=JSON.parse(ec.web.sessionAttributes?.passReviewsRefused || '[]')
+        if (refusedReviews.length) ec.web.sessionAttributes.remove('passReviewsRefused')
     ]]></script>
   </actions>
   <widgets>
     <render-mode>
       <text type="html" location="component://mr-pass/screen/Shared/Page.html.fancy"/>
     </render-mode>
+    <section name="PassReviewQueueRefused" condition="refusedReviews.length">
+      <widgets>
+        <container style="card">
+          <label type="h2" text="Not decided"/>
+          <section-iterate name="PassReviewQueueRefusedRows" list="refusedReviews" entry="refused">
+            <widgets>
+              <label type="p" text="${refused.reviewId}: ${ec.l10n.localize(refused.error || '')}"/>
+            </widgets>
+          </section-iterate>
+        </container>
+      </widgets>
+    </section>
     <!-- a review of the reader's own post is another's to decide, as its row says -->
     <section name="PassReviewQueueDecideReviewsSection" condition="view.rows.some(row =&gt; !row.ownPost) &amp;&amp; view.forms.some(form =&gt; form.op === 'decideReviews')">
       <widgets>
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassReviewQueueDecideReviews" action="${publicPath}/save"><h2>${ec.l10n.localize("Decide selected reviews")}</h2><p>${ec.l10n.localize("Every selected item gets the same decision; each one is checked and recorded on its own.")}</p><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>
         </render-mode>
+        <section name="PassReviewQueueAppeals" condition="view.rows.some(row =&gt; row.reasonFamily === 'appeal' &amp;&amp; !row.ownPost)">
+          <widgets>
+            <label type="p" text="Approving an appeal shows its post again."/>
+          </widgets>
+        </section>
         <!-- hemp: mr-pass:outline/ReviewQueue#exabf -->
         <form-single name="PassReviewQueueDecideReviews" transition="save" skip-start="true" skip-end="true">
           <field name="formAction">

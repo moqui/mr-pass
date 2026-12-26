@@ -1494,6 +1494,9 @@ function load(name, siteId, parameters, bases, identity, scope) {
                 (f) => !['claimReview', 'decideReview'].includes(f.op),
             )
         }
+        // an appeal: the page says what approving it does
+        view.appeal =
+            name === 'ReviewDetail' && detail?.reasonFamily === 'appeal'
         view.notes = name === 'ReviewDetail' ? data.notes : []
         if (name === 'ReviewDetail') {
             // the reports, each with its reporter only for the site's staff (null for a scope's moderator: "a member")
@@ -1768,7 +1771,8 @@ function load(name, siteId, parameters, bases, identity, scope) {
         }
         if (name === 'Notifications') {
             view.outcomes = call('findMyReviews', { siteId }).reviewList
-            if (!view.outcomes.length)
+            // a post an appeal brought back is there to read, not to appeal again
+            if (!view.outcomes.some((outcome) => !outcome.restored))
                 view.forms = view.forms.filter((f) => f.op !== 'appealReview')
         }
         if (name === 'PostHistory') {

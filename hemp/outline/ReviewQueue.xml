@@ -25,6 +25,7 @@ along with this software (see the LICENSE.md file). If not, see
             <shows>posts held or reported, held mail, members to admit, appeals, reported groups and
                 repositories</shows>
             <interaction>several decided at once</interaction>
+            <response>those that could not be decided are named, each with the reason</response>
             <link type="designs" ref="mr-mantle:story/ModerateForum#ane7m"/>
             <link type="designs" ref="mr-mantle:story/ModerateForum#atx15"/>
             <link type="implements" artifact="form:component://mr-pass/screen/Forum/Moderation/ReviewQueue.xml#PassReviewQueueDecideReviews"/>
@@ -39,8 +40,8 @@ along with this software (see the LICENSE.md file). If not, see
         </element>
         <element id="egg8i" kind="form" label="Record decision">
             <interaction>approved, rejected or dismissed, with the reason</interaction>
-            <response>a post is published or hidden and its author told; a group or repository that is rejected is
-                hidden</response>
+            <response>a post is published or hidden and its author told; an appeal that is approved shows its post
+                again; a group or repository that is rejected is hidden</response>
             <link type="designs" ref="mr-mantle:story/ModerateForum#ane7m"/>
             <link type="designs" ref="mr-mantle:story/HostCode#abopg"/>
             <link type="implements" artifact="form:component://mr-pass/screen/Forum/Moderation/ReviewDetail.xml#PassReviewDetailDecideReview"/>

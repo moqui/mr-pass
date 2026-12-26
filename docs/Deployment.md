@@ -892,6 +892,12 @@ off and an owner with no runner minutes left run nothing (Pipelines, below).
   is deleted, and they show it again the same way. What the site's staff hid, an Owner does not show again. A report,
   a word rule's item or an appeal on a moderator's own post is another moderator's to decide, and the site operator's when
   nobody else moderates there (the only Owner of a repository with a confidential issue, say): the queue says who.
+  Approving an author's appeal shows the post again, as Restore in the topic does: one that no reader had seen is
+  counted, announced and mailed to its followers as a post approved from the queue is, one that readers had seen
+  comes back with no new mail. The approval is refused, and nothing changes, where Restore is: a post on which the
+  site's staff decided for an Owner, one's own post, a text that retention removed. An appeal of a post that was
+  deleted since is refused too: restore the post in its topic, or dismiss the appeal. Rejecting or dismissing an
+  appeal leaves the post as it is. The author reads the outcome under Notifications.
 - **Security reports by mail.** A group's Owner names an address and the repository that takes the reports (Settings,
   Forum tab, "Security reports by mail"); an owner or a moderator of the site turns the address on. The address's
   domain must be one of `pass@route-domains` and its mail must reach the forum's inbound account, as a route address's

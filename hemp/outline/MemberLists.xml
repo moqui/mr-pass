@@ -29,7 +29,7 @@ along with this software (see the LICENSE.md file). If not, see
             <link type="implements" artifact="form:component://mr-pass/screen/Account/Notifications.xml#PassNotificationSeen"/>
         </element>
         <element id="ef59c" kind="form" label="Moderation outcomes">
-            <shows>what moderators decided about the member's posts</shows>
+            <shows>what moderators decided about the member's posts, and the posts an appeal brought back</shows>
             <interaction>why a decision should be looked at again</interaction>
             <response>it goes back to the moderators' queue</response>
             <link type="designs" ref="mr-mantle:story/ModerateForum#awmge"/>

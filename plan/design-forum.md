@@ -741,7 +741,9 @@ Item states are pending → claimed → approved/rejected/dismissed, with reopen
 Claims expire after 30 minutes of inactivity; claiming does not grant permissions. Decision
 transactions check expected revision, capability and current content revision. Flag reports keep
 their original evidence snapshot under staff access; changed posts require re-review. Authors see
-a safe outcome/reason and may appeal by creating a linked review item, not by reopening decisions.
+a safe outcome/reason and may appeal by creating a linked review item, not by reopening decisions. Approving
+an appeal restores the post under the rules of the topic's Restore, and is refused with their reason where
+they refuse; rejecting or dismissing it changes nothing of the post.
 
 Default controls, editable and versioned by site owners:
 

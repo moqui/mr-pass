@@ -249,6 +249,11 @@
         <render-mode>
           <text type="html"><![CDATA[<form method="post" id="PassReviewDetailDecideReview" action="${publicPath}/save"><h2>${ec.l10n.localize("Record decision")}</h2><input type="hidden" name="moquiSessionToken" value="${ec.web.sessionToken}">]]></text>
         </render-mode>
+        <section name="PassReviewDetailAppeal" condition="view.appeal">
+          <widgets>
+            <label type="p" text="Approving the appeal shows the post again. Rejecting or dismissing it leaves the post as it is."/>
+          </widgets>
+        </section>
         <!-- hemp: mr-pass:outline/ReviewQueue#egg8i -->
         <form-single name="PassReviewDetailDecideReview" transition="save" map="Object.assign({},view.formValues['decideReview'] || {},ec.web.parameters)" skip-start="true" skip-end="true">
           <field name="formAction">
