@@ -36,8 +36,13 @@ function startSso(parameters, siteId) {
             .name('pass.Facade.call#Operation')
             .parameters({ operation: 'getSiteInfo', input: { siteId } })
             .call().result
-        const base =
-            info.mounts.find((m) => m.app === 'forum')?.pathPrefix || '/forum'
+        // the framework's callback signs in and goes there itself: where the visitor came from, else where any sign-in lands,
+        // and nothing is left in the session for a later one
+        const returnTo =
+            safeReturnPath(parameters.returnTo) ||
+            safeReturnPath(ec.web.sessionAttributes.passReturnTo) ||
+            landing(info)
+        ec.web.sessionAttributes.remove('passReturnTo')
         // an account already signed in that starts a provider sign-in is signing in again (Smithy's "Sign in again" before
         // a git credential, SEC-PFS-63): asked as a re-authentication, an OpenID provider signs the user in afresh
         // (prompt=login) and an OAuth provider's sign-in counts as recent (check#RecentAuth)
@@ -47,7 +52,7 @@ function startSso(parameters, siteId) {
             .name('org.moqui.sso.AuthServices.login#User')
             .parameters({
                 authFlowId: parameters.authFlowId,
-                returnTo: base,
+                returnTo,
                 askFirst: true,
                 ...(ec.user.userId ? { reauth: true } : {}),
             })
@@ -156,7 +161,8 @@ function call(op, parameters, siteId) {
     }
     if (op === 'startSso') {
         const result = startSso(parameters, siteId)
-        rememberReturn(parameters)
+        // another server's sign-in comes back by Account/Sso, which reads it
+        if (!result.externalRedirect) rememberReturn(parameters)
         return result
     }
     if (op === 'endSession' && !transport().isLocal(siteId)) {

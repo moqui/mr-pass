@@ -6,7 +6,7 @@
     <actions>
       <script><![CDATA[
         // Login providers come from siteInfo at render time, outside the static form list in View.save.
-        const provider = smithyAccount && ec.web.parameters.formAction === 'startSso' &&
+        const provider = ec.web.parameters.formAction === 'startSso' &&
             siteInfo.ssoFlows?.some(flow => flow.flowId === ec.web.parameters.authFlowId)
         let saved
         try {
