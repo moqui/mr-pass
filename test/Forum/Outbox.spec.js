@@ -779,6 +779,8 @@ feature(
             category.html.includes('PassCategoryDetailSetPreferences')
             notices.errors.length === 0
             notices.html.includes('Unread · watching')
+            // an unread notice is chosen by its id
+            /name="deliveryIds" value="\d+"/.test(notices.html)
         },
     },
 )

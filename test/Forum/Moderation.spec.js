@@ -782,6 +782,8 @@ feature(
             // the page says who decides, and offers no choice of it
             queue.html.includes('This is your own post')
             !queue.html.includes('value="' + ownReview + '"')
+            // each of the others is a choice of its own, by its id
+            /name="reviewIds" value="\d+"/.test(queue.html)
             // an appeal waits in it: what approving one does
             queue.html.includes('Approving an appeal shows its post again.')
             ownDetail.forms.includes('addReviewNote') && !ownDetail.forms.some((op) => ['claimReview', 'decideReview'].includes(op))

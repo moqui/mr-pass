@@ -38,7 +38,7 @@
           <field name="deliveryIds">
             <default-field title="Notifications">
               <check>
-                <list-options list="view.rows.filter(row =&gt; !row.read)" key="deliveryId" text="${title}"/>
+                <list-options list="view.rows.filter(row =&gt; !row.read)" key="${deliveryId}" text="${title}"/>
               </check>
             </default-field>
           </field>

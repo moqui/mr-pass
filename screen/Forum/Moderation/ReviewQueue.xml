@@ -62,7 +62,7 @@
           <field name="reviewIds">
             <default-field title="Reviews">
               <check>
-                <list-options list="view.rows.filter(row =&gt; !row.ownPost)" key="reviewId" text="${title}"/>
+                <list-options list="view.rows.filter(row =&gt; !row.ownPost)" key="${reviewId}" text="${title}"/>
               </check>
             </default-field>
           </field>

@@ -249,7 +249,7 @@
           <field name="authFlowId">
             <default-field title="Provider">
               <drop-down allow-empty="false">
-                <list-options list="siteInfo.ssoFlows" key="flowId" text="${flowId}"/>
+                <list-options list="siteInfo.ssoFlows" key="${flowId}" text="${flowId}"/>
               </drop-down>
             </default-field>
           </field>
