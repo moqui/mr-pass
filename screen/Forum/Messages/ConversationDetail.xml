@@ -14,7 +14,9 @@
         const saved=ec.resource.script('component://mr-pass/screen/Shared/View.js').save('ConversationDetail',resolvedSiteId,ec.web.parameters)
         if(ec.web.parameters.formAction?.startsWith('preview') && ec.web.response){ec.web.response.setContentType('text/html;charset=UTF-8');ec.web.response.write(ec.resource.script('component://mr-pass/screen/Shared/View.js').preview(saved,publicPath.replace(/\/save$/, '')));return}
         if (ec.web.request.getHeader('accept')?.includes('application/json')) ec.web.sendJsonResponse(saved)
-        else ec.web.response.sendRedirect(publicPath.replace(/\/save$/, '') + '?saved=true')
+        // back to the conversation, which the address names in its query; one the member left is on no page of theirs
+        else if(ec.web.parameters.formAction==='setConversationState' && ec.web.parameters.action==='leave')ec.web.response.sendRedirect((passBases.forum || '')+'/Messages?saved=true')
+        else ec.web.response.sendRedirect(publicPath.replace(/\/save$/, '') + '?rootCommEventId='+encodeURIComponent(ec.web.parameters.rootCommEventId || '')+'&saved=true')
     ]]></script>
     </actions>
     <default-response type="none"/>

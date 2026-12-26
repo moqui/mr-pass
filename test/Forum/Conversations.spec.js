@@ -555,9 +555,27 @@ feature(
                     rootCommEventId: rootId,
                 }),
                 profile: render('Members/MemberDetail', { handle: 'dee' }),
+                saved: ec.screen
+                    .makeTest()
+                    .rootScreen('component://mr-pass/screen/Pass.xml')
+                    .render(
+                        'Forum/Messages/ConversationDetail/save',
+                        {
+                            resolvedSiteId: siteId,
+                            publicHost: 'pm.example.test',
+                            publicPath: '/forum/Messages/ConversationDetail/save',
+                            moquiSessionToken: ec.web.sessionToken,
+                            rootCommEventId: rootId,
+                            formAction: 'storeBookmark',
+                            postId: secondReply,
+                            note: 'The plan',
+                            operationId: 'conversation-bookmark-1',
+                        },
+                        'post',
+                    ).header('Location'),
             }
         },
-        then({ review, messages, detail, profile }) {
+        then({ review, messages, detail, profile, saved }) {
             review.errors.length === 0
             review.html.includes('Context shown for this report')
             messages.errors.length === 0
@@ -565,6 +583,12 @@ feature(
             detail.errors.length === 0
             detail.html.includes('Participants: ')
             detail.html.includes('PassConversationDetailUpdateParticipants')
+            // a message's actions open the conversation's own forms, on the conversation
+            detail.html.includes('?rootCommEventId=' + rootId + '&amp;postId=' + secondReply + '#PassConversationDetailStoreBookmark')
+            detail.html.includes('id="PassConversationDetailStoreBookmark"')
+            !detail.html.includes('#PassTopicDetail')
+            detail.html.includes('"conversationId":"' + rootId + '"')
+            saved == '/forum/Messages/ConversationDetail?rootCommEventId=' + rootId + '&saved=true'
             profile.errors.length === 0
             profile.html.includes('PassMemberDetailSetMemberPreference')
             profile.html.includes('Send a private message')

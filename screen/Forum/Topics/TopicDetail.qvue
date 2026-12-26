@@ -36,20 +36,12 @@
                 >
                 <a
                     v-if="topic.canFlag"
-                    :href="
-                        '?postId=' +
-                        encodeURIComponent(post.postId) +
-                        '#PassTopicDetailFlagPost'
-                    "
+                    :href="formHref(post, 'FlagPost')"
                     >{{ t('Report a post') }}</a
                 >
                 <a
                     v-if="topic.signedIn"
-                    :href="
-                        '?postId=' +
-                        encodeURIComponent(post.postId) +
-                        '#PassTopicDetailStoreBookmark'
-                    "
+                    :href="formHref(post, 'StoreBookmark')"
                     >{{ t('Bookmark') }}</a
                 >
                 <a
@@ -59,11 +51,7 @@
                         post.postId !== post.rootCommEventId &&
                         post.visibility === 'approved'
                     "
-                    :href="
-                        '?postId=' +
-                        encodeURIComponent(post.postId) +
-                        '#PassTopicDetailAcceptAnswer'
-                    "
+                    :href="formHref(post, 'AcceptAnswer')"
                     >{{ t('Accept answer') }}</a
                 >
                 <span v-if="post.capabilities.canRelease"
@@ -79,11 +67,11 @@
                 <a
                     v-if="post.capabilities.canDelete"
                     :href="
-                        '?postId=' +
-                        encodeURIComponent(post.postId) +
-                        '&expectedRevision=' +
-                        post.revision +
-                        '#PassTopicDetailDeletePost'
+                        formHref(
+                            post,
+                            'DeletePost',
+                            '&expectedRevision=' + post.revision,
+                        )
                     "
                     >{{ t('Delete') }}</a
                 >
@@ -204,6 +192,8 @@ module.exports = {
             status: '',
             base: '',
             forumBase: '',
+            // on a conversation's page, whose address names it in the query; null on a topic's
+            conversationId: null,
             observed: new Set(),
             timer: null,
             poll: null,
@@ -218,6 +208,7 @@ module.exports = {
     async mounted() {
         this.base = location.pathname
         this.forumBase = this.$root.config.context.forumBase
+        this.conversationId = this.$root.config.context.conversationId
         try {
             await this.load()
             const fallback = document.getElementById('pass-ssr-posts')
@@ -249,6 +240,21 @@ module.exports = {
             ).join('')
         },
         t(text) { return moqui.l10n && moqui.l10n.localize ? moqui.l10n.localize(text) : text },
+        // the page's own form of an action, filled with the post
+        formHref(post, form, more = '') {
+            const conversation = this.conversationId
+            return (
+                '?' +
+                (conversation
+                    ? 'rootCommEventId=' + encodeURIComponent(conversation) + '&'
+                    : '') +
+                'postId=' +
+                encodeURIComponent(post.postId) +
+                more +
+                (conversation ? '#PassConversationDetail' : '#PassTopicDetail') +
+                form
+            )
+        },
         formatDate(value) {
             return new Date(
                 Number.isFinite(Number(value)) ? Number(value) : String(value),
