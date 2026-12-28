@@ -123,7 +123,7 @@ function app(settings, opts = {}) {
                               table("mantle.smithy.SmithyIssue").push({
                                   repositoryId: "repo",
                                   reporterPartyId: item.partyId,
-                                  createdDate: now
+                                  createdAt: now
                               })
                               return {issueNumber: written.length}
                           }

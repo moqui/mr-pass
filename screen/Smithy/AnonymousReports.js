@@ -174,7 +174,7 @@ function file(siteId, parsed) {
     const recent = automatic
         ? find(ENTITY, {siteId, repositoryId, source: "shared"})
         : find(core.M + "SmithyIssue", {repositoryId, reporterPartyId: partyId})
-    const field = automatic ? "receivedDate" : "createdDate"
+    const field = automatic ? "receivedDate" : "createdAt"
     if (
         recent
             .condition(field, "greater", new Date(millis(receivedDate) - 60000))
